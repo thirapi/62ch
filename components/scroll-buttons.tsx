@@ -9,8 +9,10 @@ export function ScrollButtons() {
   const [showTop, setShowTop] = useState(false);
   const [showBottom, setShowBottom] = useState(true);
   const pathname = usePathname();
+  const isModRoute = pathname?.startsWith("/mod");
 
   useEffect(() => {
+    if (isModRoute) return;
     let ticking = false;
 
     const checkScroll = () => {
@@ -59,7 +61,7 @@ export function ScrollButtons() {
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
   const scrollToBottom = () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
 
-  if (!showTop && !showBottom) return null;
+  if (isModRoute || (!showTop && !showBottom)) return null;
 
   return (
     <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-[calc(1rem+env(safe-area-inset-right,0px))] z-[90] opacity-80 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300 pointer-events-none">

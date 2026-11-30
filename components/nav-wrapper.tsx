@@ -3,14 +3,20 @@
 import { useNav } from "./nav-provider";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 export function NavWrapper({ children }: { children: React.ReactNode }) {
   const { position } = useNav();
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  if (pathname?.startsWith("/mod")) {
+    return null;
+  }
 
   return (
     <nav

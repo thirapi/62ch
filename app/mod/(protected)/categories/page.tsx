@@ -1,23 +1,5 @@
-import { Plus, Settings, Trash2, ChevronUp, ChevronDown } from "lucide-react";
+import { Plus, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -26,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { deleteCategory, getAllCategories } from "@/lib/actions/category.actions";
+import { getAllCategories } from "@/lib/actions/category.actions";
 import { getAdminAuthorizer } from "@/lib/actions/moderation.actions";
 import { CategoryFormDialog } from "@/components/mod/category-form-dialog";
 import { CategoryDeleteButton } from "@/components/mod/category-delete-button";
@@ -37,70 +19,123 @@ export default async function CategoriesPage() {
   const categories = await getAllCategories();
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <header className="mb-0">
-          <h1 className="text-2xl font-bold tracking-tight">Manajemen Kategori</h1>
-          <p className="text-xs text-muted-foreground mt-1 mb-4 opacity-70">
-            Kelola pengelompokan board berdasarkan topik utama
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-3">
+        <header>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-balance">
+            Manajemen Kategori
+          </h1>
+          <p className="text-xs text-muted-foreground mt-1">
+            Kelola pengelompokan board ({categories.length} kategori)
           </p>
         </header>
         <CategoryFormDialog mode="create">
-          <Button className="flex items-center gap-2 rounded-full px-5 shadow-none h-9">
-            <Plus className="h-4 w-4" />
+          <Button
+            size="sm"
+            className="h-9 rounded-full px-4 self-start sm:self-auto"
+          >
+            <Plus className="h-4 w-4 mr-1.5" aria-hidden="true" />
             Kategori Baru
           </Button>
         </CategoryFormDialog>
       </div>
 
-      <Card className="rounded-xl border shadow-sm overflow-hidden p-0 gap-0">
-        <div className="flex items-center justify-between h-12 px-4 border-b bg-muted/5">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold tracking-tight">Katalog Kategori</span>
-            <span className="text-[10px] text-muted-foreground opacity-60">({categories.length} item)</span>
-          </div>
+      {categories.length === 0 ? (
+        <div className="py-16 text-center text-muted-foreground rounded-2xl bg-muted/25 text-sm">
+          Belum ada kategori yang terdaftar.
         </div>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="h-10">Nama Kategori</TableHead>
-                <TableHead className="h-10">Urutan</TableHead>
-                <TableHead className="text-right h-10 px-4">Kendali</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {categories.map((cat, index) => (
-                <TableRow key={cat.id} className="hover:bg-muted/30 transition-colors">
-                  <TableCell className="font-semibold text-primary/80">{cat.name}</TableCell>
-                  <TableCell className="text-xs font-mono">{cat.displayOrder}</TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <CategoryReorderButtons 
-                      categoryId={cat.id} 
-                      isFirst={index === 0} 
-                      isLast={index === categories.length - 1} 
-                    />
-                    <CategoryFormDialog mode="edit" initialCategory={cat}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
-                        <Settings className="h-4 w-4 opacity-60" />
-                        <span className="sr-only">Edit</span>
-                      </Button>
-                    </CategoryFormDialog>
-                    <CategoryDeleteButton categoryId={cat.id} categoryName={cat.name} />
-                  </TableCell>
+      ) : (
+        <>
+          {/* Mobile List */}
+          <div className="divide-y divide-border/50 md:hidden">
+            {categories.map((cat, index) => (
+              <div
+                key={cat.id}
+                className="flex items-center justify-between gap-2 py-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-sm truncate">{cat.name}</p>
+                  <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                    Urutan #{cat.displayOrder}
+                  </p>
+                </div>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <CategoryReorderButtons
+                    categoryId={cat.id}
+                    isFirst={index === 0}
+                    isLast={index === categories.length - 1}
+                  />
+                  <CategoryFormDialog mode="edit" initialCategory={cat}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 rounded-full touch-manipulation"
+                      aria-label={`Edit kategori ${cat.name}`}
+                    >
+                      <Settings className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </CategoryFormDialog>
+                  <CategoryDeleteButton
+                    categoryId={cat.id}
+                    categoryName={cat.name}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Borderless Table */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-b border-border/50 hover:bg-transparent">
+                  <TableHead className="text-xs">Nama Kategori</TableHead>
+                  <TableHead className="w-[100px] text-xs">Urutan</TableHead>
+                  <TableHead className="text-right w-[180px] px-4 text-xs">
+                    Kendali
+                  </TableHead>
                 </TableRow>
-              ))}
-              {categories.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
-                    Belum ada kategori yang terdaftar.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {categories.map((cat, index) => (
+                  <TableRow
+                    key={cat.id}
+                    className="border-b border-border/40 hover:bg-muted/35 transition-colors"
+                  >
+                    <TableCell className="font-semibold">{cat.name}</TableCell>
+                    <TableCell className="text-xs font-mono tabular-nums text-muted-foreground">
+                      {cat.displayOrder}
+                    </TableCell>
+                    <TableCell className="text-right space-x-1 px-4">
+                      <CategoryReorderButtons
+                        categoryId={cat.id}
+                        isFirst={index === 0}
+                        isLast={index === categories.length - 1}
+                      />
+                      <CategoryFormDialog mode="edit" initialCategory={cat}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 rounded-full"
+                          aria-label={`Edit kategori ${cat.name}`}
+                        >
+                          <Settings className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </CategoryFormDialog>
+                      <CategoryDeleteButton
+                        categoryId={cat.id}
+                        categoryName={cat.name}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

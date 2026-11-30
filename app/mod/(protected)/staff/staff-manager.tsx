@@ -6,16 +6,11 @@ import {
   UserCog,
   Shield,
   LayoutGrid,
-  X,
   Check,
   Loader2,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -33,6 +28,16 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -73,15 +78,26 @@ export function StaffManager({
   allBoards: Board[];
 }) {
   const [isPending, startTransition] = useTransition();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [selectedRole, setSelectedRole] = useState("janitor");
+  const [staffToDelete, setStaffToDelete] = useState<StaffMember | null>(null);
+  const [boardAccessMember, setBoardAccessMember] =
+    useState<StaffMember | null>(null);
+
+  const liveBoardAccessMember = boardAccessMember
+    ? (initialStaff.find((s) => s.id === boardAccessMember.id) ??
+      boardAccessMember)
+    : null;
 
   async function handleCreate(formData: FormData) {
+    formData.set("role", selectedRole);
     const email = formData.get("email") as string;
 
     startTransition(async () => {
       const res = await createStaffMember(formData);
       if (res.success) {
-        setIsOpen(false);
+        setIsCreateOpen(false);
+        setSelectedRole("janitor");
         toast.success(`Anggota staf ${email} berhasil dibuat`);
       } else {
         toast.error(res.error || "Gagal membuat anggota staf");
@@ -107,18 +123,14 @@ export function StaffManager({
     });
   }
 
-  async function handleDelete(id: string) {
-    if (
-      !confirm(
-        "Apakah Anda yakin ingin menghapus anggota staf ini? Akun ini akan dihapus permanen.",
-      )
-    )
-      return;
-
+  async function confirmDelete() {
+    if (!staffToDelete) return;
+    const id = staffToDelete.id;
     startTransition(async () => {
       const res = await deleteStaffMember(id);
       if (res.success) {
         toast.success("Anggota staf berhasil dihapus");
+        setStaffToDelete(null);
       } else {
         toast.error(res.error || "Gagal menghapus anggota staf");
       }
@@ -126,315 +138,429 @@ export function StaffManager({
   }
 
   return (
-    <>
-      <Card className="rounded-xl border shadow-sm overflow-hidden p-0 gap-0">
-        <div className="flex items-center justify-between py-3 px-4 border-b bg-muted/5">
-          <div className="flex items-center gap-2">
-            <div>
-              <span className="text-sm font-semibold tracking-tight">
-                Daftar Staf Aktif
-              </span>
-              <span className="text-[10px] text-muted-foreground ml-2 opacity-60">
-                ({initialStaff.length} akun)
-              </span>
-            </div>
-          </div>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          {initialStaff.length} akun aktif
+        </span>
 
-          <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger asChild>
-              <Button className="rounded-full px-5 shadow-none h-9 gap-2">
-                <Plus className="h-4 w-4" />
-                Tambah Staf
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] p-0 overflow-hidden gap-0 rounded-2xl">
-              <div className="flex items-center justify-between h-12 px-4 border-b bg-muted/5">
-                <span className="text-sm font-semibold tracking-tight">
-                  Buat Anggota Staf Baru
-                </span>
-              </div>
-              <form action={handleCreate}>
-                <div className="p-6 space-y-4">
-                  <p className="text-[11px] text-muted-foreground leading-relaxed -mt-2 mb-2">
-                    Daftarkan akun moderator atau janitor baru. Moderator memiliki akses global, sementara Janitor terbatas pada board tertentu.
-                  </p>
-                  <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="email" className="text-xs font-semibold">
-                        Email Pengguna
-                      </Label>
-                      <input type="hidden" name="role" value="janitor" id="role-hidden" />
-                      <Input
-                        id="email"
-                        name="email"
-                        type="email"
-                        placeholder="staff@example.com"
-                        className="bg-muted/10 border-border/50 h-9"
-                        required
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="role-select" className="text-xs font-semibold">
-                        Role Staf
-                      </Label>
-                      <Select 
-                        name="role" 
-                        defaultValue="janitor"
-                        onValueChange={(v) => {
-                          const hidden = document.getElementById('role-hidden') as HTMLInputElement;
-                          if (hidden) hidden.value = v;
-                        }}
-                      >
-                        <SelectTrigger id="role-select" className="bg-muted/10 border-border/50 h-9">
-                          <SelectValue placeholder="Pilih Role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="moderator">Moderator (Global)</SelectItem>
-                          <SelectItem value="janitor">Janitor (Per-Board)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label
-                        htmlFor="password"
-                        className="text-xs font-semibold"
-                      >
-                        Password Akun
-                      </Label>
-                      <Input
-                        id="password"
-                        name="password"
-                        type="password"
-                        placeholder="staff123"
-                        className="bg-muted/10 border-border/50 h-9"
-                      />
-                      <p className="text-[10px] text-muted-foreground italic">
-                        * Kosongkan jika ingin menggunakan password default
-                        'staff123'.
-                      </p>
-                    </div>
-                  </div>
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="h-9 rounded-full px-4">
+              <Plus className="h-4 w-4 mr-1.5" aria-hidden="true" />
+              Tambah Staf
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px] overscroll-contain">
+            <form action={handleCreate}>
+              <DialogHeader>
+                <DialogTitle>Buat Anggota Staf Baru</DialogTitle>
+                <DialogDescription className="text-xs">
+                  Moderator memiliki akses global, sedangkan Janitor terbatas
+                  pada board tertentu.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="staff-email" className="text-xs font-medium">
+                    Email Pengguna
+                  </Label>
+                  <Input
+                    id="staff-email"
+                    name="email"
+                    type="email"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="staff@example.com…"
+                    required
+                  />
                 </div>
-                <div className="bg-muted/30 p-4 border-t flex justify-end gap-2">
+
+                <div className="grid gap-1.5">
+                  <Label htmlFor="role-select" className="text-xs font-medium">
+                    Role Staf
+                  </Label>
+                  <Select value={selectedRole} onValueChange={setSelectedRole}>
+                    <SelectTrigger id="role-select">
+                      <SelectValue placeholder="Pilih Role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="moderator">
+                        Moderator (Global)
+                      </SelectItem>
+                      <SelectItem value="janitor">
+                        Janitor (Per-Board)
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid gap-1.5">
+                  <Label
+                    htmlFor="staff-password"
+                    className="text-xs font-medium"
+                  >
+                    Password Akun
+                  </Label>
+                  <Input
+                    id="staff-password"
+                    name="password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Kosongkan untuk default staff123…"
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Kosongkan jika ingin menggunakan password default
+                    ‘staff123’.
+                  </p>
+                </div>
+              </div>
+
+              <DialogFooter className="gap-2 sm:gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsCreateOpen(false)}
+                  disabled={isPending}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={isPending}>
+                  {isPending && (
+                    <Loader2
+                      className="mr-1.5 h-3.5 w-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {isPending ? "Menyimpan…" : "Simpan Staf"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {initialStaff.length === 0 ? (
+        <div className="py-16 text-center text-muted-foreground rounded-2xl bg-muted/25">
+          <UserCog
+            className="h-8 w-8 mx-auto mb-3 opacity-30"
+            aria-hidden="true"
+          />
+          <p className="text-sm font-medium text-foreground">
+            Belum ada anggota staf yang terdaftar.
+          </p>
+          <p className="text-xs mt-1">Klik “Tambah Staf” untuk memulai.</p>
+        </div>
+      ) : (
+        <>
+          {/* Mobile List */}
+          <div className="divide-y divide-border/50 md:hidden">
+            {initialStaff.map((member) => (
+              <div key={member.id} className="py-3 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm truncate">
+                      {member.email}
+                    </p>
+                    <p className="font-mono text-[10px] text-muted-foreground">
+                      ID: {member.id.split("-")[0]}
+                    </p>
+                  </div>
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      "rounded-full border-none font-mono text-[10px] uppercase shrink-0 px-2.5",
+                      member.role === "moderator"
+                        ? "bg-purple-500/15 text-purple-700 dark:text-purple-400"
+                        : "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+                    )}
+                  >
+                    {member.role}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap gap-1">
+                  {member.role === "moderator" ? (
+                    <span className="text-xs text-muted-foreground">
+                      Akses Global (Semua Board)
+                    </span>
+                  ) : member.assignedBoardIds.length > 0 ? (
+                    member.assignedBoardIds.map((bid) => {
+                      const board = allBoards.find((b) => b.id === bid);
+                      return (
+                        <Badge
+                          key={bid}
+                          variant="secondary"
+                          className="rounded-full border-none font-mono text-[10px] text-accent bg-accent/15 px-2"
+                        >
+                          /{board?.code || bid}/
+                        </Badge>
+                      );
+                    })
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      Belum ada board ditugaskan
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5 pt-1">
+                  {member.role === "janitor" && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="h-8 rounded-full px-3 text-xs touch-manipulation"
+                      onClick={() => setBoardAccessMember(member)}
+                    >
+                      <LayoutGrid
+                        className="h-3.5 w-3.5 mr-1"
+                        aria-hidden="true"
+                      />
+                      Atur Board
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-9 px-4 rounded-full text-xs"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    Batal
-                  </Button>
-                  <Button
-                    type="submit"
+                    size="sm"
+                    onClick={() => setStaffToDelete(member)}
                     disabled={isPending}
-                    className="h-9 px-6 rounded-full text-xs shadow-none"
+                    className="h-8 rounded-full px-3 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 touch-manipulation"
                   >
-                    {isPending && (
-                      <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                    )}
-                    Simpan Staf
+                    <Trash2 className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                    Hapus
                   </Button>
                 </div>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-b">
-                <TableHead className="w-[250px] h-10">Informasi Akun</TableHead>
-                <TableHead className="w-[120px] h-10">Role</TableHead>
-                <TableHead className="h-10">Board yang Ditugaskan</TableHead>
-                <TableHead className="text-right h-10 px-6">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {initialStaff.map((member) => (
-                <TableRow
-                  key={member.id}
-                  className="group hover:bg-muted/40 transition-colors"
-                >
-                  <TableCell className="py-4">
-                    <div className="flex flex-col">
-                      <span className="font-semibold text-foreground tracking-tight">
-                        {member.email}
-                      </span>
-                      <span className="text-[10px] tracking-tight text-muted-foreground opacity-60">
-                        ID: {member.id.split("-")[0]}...
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge 
-                      variant="outline" 
-                      className={cn(
-                        "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase",
-                        member.role === "moderator" ? "border-purple-500 text-purple-500 bg-purple-500/5" : "border-blue-500 text-blue-500 bg-blue-500/5"
-                      )}
-                    >
-                      {member.role}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1.5 min-h-[40px] items-center">
-                      {member.role === "moderator" ? (
-                        <span className="text-[10px] text-muted-foreground font-medium bg-muted px-2 py-0.5 rounded-full italic">
-                          Akses Global (Semua Board)
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Borderless Table */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-b border-border/50 hover:bg-transparent">
+                  <TableHead className="w-[240px] text-xs">
+                    Informasi Akun
+                  </TableHead>
+                  <TableHead className="w-[110px] text-xs">Role</TableHead>
+                  <TableHead className="text-xs">
+                    Board yang Ditugaskan
+                  </TableHead>
+                  <TableHead className="text-right w-[170px] px-4 text-xs">
+                    Aksi
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {initialStaff.map((member) => (
+                  <TableRow
+                    key={member.id}
+                    className="border-b border-border/40 hover:bg-muted/35 transition-colors"
+                  >
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-sm">
+                          {member.email}
                         </span>
-                      ) : member.assignedBoardIds.length > 0 ? (
-                        member.assignedBoardIds.map((bid) => {
-                          const board = allBoards.find((b) => b.id === bid);
-                          return (
-                            <Badge
-                              key={bid}
-                              variant="secondary"
-                              className="bg-primary/5 border-none text-primary font-medium px-2 py-0.5 rounded-full text-[10px]"
-                            >
-                              /{board?.code || bid}/
-                            </Badge>
-                          );
-                        })
-                      ) : (
-                        <span className="text-xs text-muted-foreground italic opacity-60">
-                          Tidak ada board yang ditugaskan
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          ID: {member.id.split("-")[0]}
                         </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right pr-6">
-                    {member.role === "janitor" && (
-                      <Dialog>
-                        <DialogTrigger asChild>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "rounded-full border-none font-mono text-[10px] uppercase px-2.5",
+                          member.role === "moderator"
+                            ? "bg-purple-500/15 text-purple-700 dark:text-purple-400"
+                            : "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+                        )}
+                      >
+                        {member.role}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1 items-center">
+                        {member.role === "moderator" ? (
+                          <span className="text-xs text-muted-foreground">
+                            Akses Global (Semua Board)
+                          </span>
+                        ) : member.assignedBoardIds.length > 0 ? (
+                          member.assignedBoardIds.map((bid) => {
+                            const board = allBoards.find((b) => b.id === bid);
+                            return (
+                              <Badge
+                                key={bid}
+                                variant="secondary"
+                                className="rounded-full border-none font-mono text-[10px] text-accent bg-accent/15 px-2"
+                              >
+                                /{board?.code || bid}/
+                              </Badge>
+                            );
+                          })
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            Tidak ada board
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right px-4">
+                      <div className="inline-flex items-center gap-1">
+                        {member.role === "janitor" && (
                           <Button
-                            variant="ghost"
+                            type="button"
+                            variant="secondary"
                             size="sm"
-                            className="group-hover:bg-muted/50 shadow-none rounded-full h-8 px-3"
+                            className="h-8 rounded-full px-3 text-xs"
+                            onClick={() => setBoardAccessMember(member)}
                           >
-                            <LayoutGrid className="h-3.5 w-3.5 mr-2 opacity-60" />
+                            <LayoutGrid
+                              className="h-3.5 w-3.5 mr-1.5"
+                              aria-hidden="true"
+                            />
                             Atur Board
                           </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-                          <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2">
-                              <Shield className="h-5 w-5 text-accent" />
-                              Board Access Control
-                            </DialogTitle>
-                            <DialogDescription>
-                              Tentukan board mana saja yang dapat dikelola oleh{" "}
-                              <span className="font-bold text-foreground">
-                                {member.email}
-                              </span>
-                              .
-                            </DialogDescription>
-                          </DialogHeader>
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setStaffToDelete(member)}
+                          disabled={isPending}
+                          className="h-8 w-8 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                          aria-label={`Hapus staf ${member.email}`}
+                          title="Hapus staf"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      )}
 
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 py-6">
-                            {allBoards.map((board) => {
-                              const isAssigned =
-                                member.assignedBoardIds.includes(board.id);
-                              return (
-                                <button
-                                  key={board.id}
-                                  onClick={() =>
-                                    handleToggleAssignment(
-                                      member.id,
-                                      board.id,
-                                      isAssigned,
-                                    )
-                                  }
-                                  disabled={isPending}
-                                  className={cn(
-                                    "flex flex-col items-start p-3 rounded-xl border text-left transition-all relative overflow-hidden",
-                                    isAssigned
-                                      ? "bg-accent/5 border-accent/40 shadow-sm"
-                                      : "bg-background border-muted hover:border-accent/30 hover:bg-muted/20",
-                                  )}
-                                >
-                                  <div className="flex items-center justify-between w-full mb-1">
-                                    <span className="font-mono font-bold text-primary/80 text-sm">
-                                      /{board.code}/
-                                    </span>
-                                    {isAssigned && (
-                                      <div className="bg-accent text-white rounded-full p-0.5">
-                                        <Check className="h-3 w-3" />
-                                      </div>
-                                    )}
-                                  </div>
-                                  <span className="text-xs font-semibold truncate w-full">
-                                    {board.name}
-                                  </span>
-
-                                  {isPending && (
-                                    <div className="absolute inset-0 bg-background/50 flex items-center justify-center backdrop-blur-[1px]">
-                                      <Loader2 className="h-4 w-4 animate-spin text-accent" />
-                                    </div>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          <DialogFooter className="sm:justify-start">
-                            <p className="text-[10px] text-muted-foreground italic">
-                              * Perubahan dilakukan secara real-time saat Anda
-                              mengeklik board.
-                            </p>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
-                    )}
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDelete(member.id)}
-                      disabled={isPending}
-                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 ml-1 rounded-full h-8 w-8"
-                    >
-                      <Trash2 className="h-4 w-4 opacity-40" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {initialStaff.length === 0 && (
-                <TableRow>
-                  <TableCell
-                    colSpan={4}
-                    className="text-center py-20 bg-muted/5"
-                  >
-                    <div className="flex flex-col items-center gap-2 opacity-40">
-                      <UserCog className="h-12 w-12" />
-                      <p className="text-sm font-medium">
-                        Belum ada anggota staf yang terdaftar.
-                      </p>
-                      <p className="text-xs">
-                        Klik "Tambah Staf" untuk memulai.
-                      </p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <div className="flex items-start gap-3 p-4 bg-muted/30 border border-border/50 rounded-xl max-w-2xl">
-        <Shield className="h-4 w-4 text-primary mt-0.5 shrink-0 opacity-60" />
-        <div className="flex flex-col gap-1.5">
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            <span className="font-bold text-foreground opacity-80">
-              Catatan Keamanan:
-            </span>{" "}
-            Moderator memiliki akses moderasi global (semua board) dan dapat melakukan Ban IP. Janitor hanya dapat mengelola board yang ditugaskan secara spesifik dan tidak memiliki izin untuk Ban IP.
-          </p>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Hanya Admin yang dapat mengelola anggota staf.
-          </p>
-        </div>
+      {/* Security Note */}
+      <div className="flex items-start gap-2.5 p-3.5 bg-muted/35 rounded-xl max-w-2xl">
+        <Shield
+          className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0"
+          aria-hidden="true"
+        />
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          <strong className="text-foreground">Catatan Keamanan:</strong>{" "}
+          Moderator memiliki akses global dan dapat melakukan Blokir IP. Janitor
+          hanya mengelola board yang ditugaskan dan tidak dapat memblokir IP.
+        </p>
       </div>
-    </>
+
+      {/* Board Access Control Dialog */}
+      <Dialog
+        open={!!liveBoardAccessMember}
+        onOpenChange={(open) => !open && setBoardAccessMember(null)}
+      >
+        <DialogContent className="max-w-xl max-h-[82dvh] overflow-y-auto overscroll-contain rounded-2xl">
+          {liveBoardAccessMember && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-base">
+                  <Shield className="h-4 w-4 text-accent" aria-hidden="true" />
+                  Akses Board Janitor
+                </DialogTitle>
+                <DialogDescription className="text-xs">
+                  Pilih board yang dapat dikelola oleh{" "}
+                  <strong className="text-foreground">
+                    {liveBoardAccessMember.email}
+                  </strong>
+                  . Perubahan tersimpan langsung saat diklik.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 py-2">
+                {allBoards.map((board) => {
+                  const isAssigned =
+                    liveBoardAccessMember.assignedBoardIds.includes(board.id);
+                  return (
+                    <button
+                      key={board.id}
+                      type="button"
+                      onClick={() =>
+                        handleToggleAssignment(
+                          liveBoardAccessMember.id,
+                          board.id,
+                          isAssigned,
+                        )
+                      }
+                      disabled={isPending}
+                      aria-pressed={isAssigned}
+                      className={cn(
+                        "flex flex-col items-start p-3 rounded-xl text-left transition-colors relative touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isAssigned
+                          ? "bg-accent/15 text-foreground"
+                          : "bg-muted/35 hover:bg-muted/60",
+                      )}
+                    >
+                      <div className="flex items-center justify-between w-full mb-0.5">
+                        <span className="font-mono font-bold text-xs text-accent">
+                          /{board.code}/
+                        </span>
+                        {isAssigned && (
+                          <Check
+                            className="h-3.5 w-3.5 text-accent shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                      <span className="text-xs truncate w-full text-foreground">
+                        {board.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Delete Staff */}
+      <AlertDialog
+        open={!!staffToDelete}
+        onOpenChange={(open) => !open && setStaffToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Anggota Staf?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Akun{" "}
+              <strong className="font-mono text-foreground">
+                {staffToDelete?.email}
+              </strong>{" "}
+              akan dihapus secara permanen dan kehilangan akses moderasi.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPending}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDelete();
+              }}
+              disabled={isPending}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isPending ? "Menghapus…" : "Ya, Hapus"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }

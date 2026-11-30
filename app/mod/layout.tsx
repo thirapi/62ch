@@ -7,17 +7,21 @@ async function ModHeaderWithAuth() {
   const cookieStore = await cookies();
   const sessionId = cookieStore.get(lucia.sessionCookieName)?.value || null;
   let role: string | null = null;
+  let email: string | null = null;
 
   if (sessionId) {
     try {
       const { user } = await lucia.validateSession(sessionId);
-      if (user) role = user.role;
-    } catch (e) {
+      if (user) {
+        role = user.role;
+        email = user.email ?? null;
+      }
+    } catch {
       // Ignored
     }
   }
 
-  return <ModHeader role={role} />;
+  return <ModHeader role={role} email={email} />;
 }
 
 export default async function ModerationLayout({
@@ -26,13 +30,12 @@ export default async function ModerationLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <Suspense fallback={<div className="h-16 border-b bg-muted/5 animate-pulse" />}>
+    <div className="min-h-screen bg-background">
+      <Suspense fallback={<div className="h-12 md:h-14 border-b bg-card" />}>
         <ModHeaderWithAuth />
       </Suspense>
 
-      {/* Main Content Area */}
-      <main className="container mx-auto px-4 py-8 max-w-7xl animate-in fade-in slide-in-from-bottom-2 duration-500">
+      <main className="container mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-12">
         {children}
       </main>
     </div>

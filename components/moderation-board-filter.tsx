@@ -30,7 +30,7 @@ interface Board {
 interface ModerationBoardFilterProps {
   boards: Board[];
   selectedBoardCode?: string;
-  baseUrl: string; // e.g., "/mod" or "/mod/history"
+  baseUrl: string;
 }
 
 export function ModerationBoardFilter({
@@ -44,7 +44,7 @@ export function ModerationBoardFilter({
 
   const selectedBoard = React.useMemo(
     () => boards.find((board) => board.code === selectedBoardCode),
-    [boards, selectedBoardCode]
+    [boards, selectedBoardCode],
   );
 
   const onSelect = (code: string | null) => {
@@ -55,92 +55,111 @@ export function ModerationBoardFilter({
     } else {
       params.delete("board");
     }
-    // Reset page when filter changes
     params.delete("page");
-    router.push(`${baseUrl}?${params.toString()}`);
+    const qs = params.toString();
+    router.push(qs ? `${baseUrl}?${qs}` : baseUrl);
   };
 
   return (
-    <div className="flex flex-col gap-3 py-2">
-      <div className="flex items-center gap-2">
-        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Filter Board:</span>
-        <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="font-mono text-[11px] text-muted-foreground">
+        Board:
+      </span>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={cn(
+            "h-7 rounded-full px-3 text-xs transition-colors touch-manipulation",
+            !selectedBoardCode
+              ? "bg-accent/15 text-accent font-semibold hover:bg-accent/20"
+              : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+          onClick={() => onSelect(null)}
+        >
+          Semua
+        </Button>
+
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
             <Button
-              variant={!selectedBoardCode ? "secondary" : "ghost"}
+              type="button"
+              variant="ghost"
+              role="combobox"
+              aria-expanded={open}
+              aria-label="Pilih filter board"
               size="sm"
               className={cn(
-                "h-7 px-3 text-[11px] rounded-full transition-all",
-                !selectedBoardCode && "bg-primary/10 text-primary hover:bg-primary/20"
+                "h-7 rounded-full px-3 text-xs flex items-center gap-1.5 transition-colors touch-manipulation",
+                selectedBoardCode
+                  ? "bg-accent/15 text-accent font-mono font-semibold hover:bg-accent/20"
+                  : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
-              onClick={() => onSelect(null)}
             >
-              Semua
+              <Search className="h-3 w-3 opacity-60" aria-hidden="true" />
+              <span>
+                {selectedBoard ? `/${selectedBoard.code}/` : "Cari Board…"}
+              </span>
+              <ChevronsUpDown
+                className="h-3 w-3 shrink-0 opacity-50"
+                aria-hidden="true"
+              />
             </Button>
-            
-            {/* Quick access to some boards could go here if we wanted them pinned */}
-            
-            <Popover open={open} onOpenChange={setOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={open}
-                  size="sm"
-                  className={cn(
-                    "h-7 px-3 text-[11px] rounded-full border-dashed flex items-center gap-1 hover:border-primary/50",
-                    selectedBoardCode && "border-primary/50 text-primary"
-                  )}
-                >
-                  <Search className="h-3 w-3 opacity-50" />
-                  {selectedBoard ? `/${selectedBoard.code}/` : "Cari Board..."}
-                  <ChevronsUpDown className="ml-1 h-3 w-3 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[240px] p-0" align="start">
-                <Command>
-                  <CommandInput placeholder="Ketik kode board (misal: /a/)..." />
-                  <CommandList>
-                    <CommandEmpty>Board tidak ditemukan.</CommandEmpty>
-                    <CommandGroup heading="Daftar Board">
-                      {boards.map((board) => (
-                        <CommandItem
-                          key={board.id}
-                          value={board.code}
-                          onSelect={() => onSelect(board.code)}
-                          className="flex items-center justify-between"
+          </PopoverTrigger>
+          <PopoverContent className="w-[240px] p-0 rounded-xl" align="start">
+            <Command>
+              <CommandInput placeholder="Ketik kode board (misal: b)…" />
+              <CommandList className="overscroll-contain">
+                <CommandEmpty>Board tidak ditemukan.</CommandEmpty>
+                <CommandGroup heading="Daftar Board">
+                  {boards.map((board) => (
+                    <CommandItem
+                      key={board.id}
+                      value={`${board.code} ${board.name}`}
+                      onSelect={() => onSelect(board.code)}
+                      className="flex items-center justify-between"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Badge
+                          variant="secondary"
+                          className="h-5 rounded-full border-none px-2 font-mono text-[10px]"
                         >
-                          <div className="flex items-center gap-2">
-                             <Badge variant="secondary" className="h-5 px-1 font-mono text-[10px]">
-                               /{board.code}/
-                             </Badge>
-                             <span className="text-xs truncate max-w-[120px]">{board.name}</span>
-                          </div>
-                          <Check
-                            className={cn(
-                              "h-4 w-4",
-                              selectedBoardCode === board.code ? "opacity-100" : "opacity-0"
-                            )}
-                          />
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+                          /{board.code}/
+                        </Badge>
+                        <span className="truncate text-xs">{board.name}</span>
+                      </div>
+                      <Check
+                        className={cn(
+                          "h-3.5 w-3.5 shrink-0",
+                          selectedBoardCode === board.code
+                            ? "opacity-100 text-accent"
+                            : "opacity-0",
+                        )}
+                        aria-hidden="true"
+                      />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
 
-            {selectedBoardCode && (
-               <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => onSelect(null)}
-                className="h-7 w-7 p-0 rounded-full text-muted-foreground hover:text-destructive"
-                title="Hapus Filter"
-               >
-                 <X className="h-3 w-3" />
-               </Button>
-            )}
-        </div>
+        {selectedBoardCode && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onSelect(null)}
+            className="h-7 w-7 rounded-full text-muted-foreground hover:text-destructive touch-manipulation"
+            aria-label="Hapus filter board"
+            title="Hapus filter board"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -2,7 +2,27 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Trash2, Lock, Pin, CheckCircle, XCircle } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Ban,
+  CheckCircle,
+  Lock,
+  LockKeyholeOpen,
+  Pin,
+  PinOff,
+  ShieldAlert,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   lockThread,
@@ -13,12 +33,8 @@ import {
   deleteReply,
   resolveReport,
   dismissReport,
-  banUser,
-  unbanUser,
   markAsNsfw,
-  handleSpamMacro,
 } from "@/lib/actions/moderation.actions";
-import { Ban, ShieldAlert, LockKeyholeOpen, PinOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { BanDialog } from "@/components/ban-dialog";
 
@@ -45,44 +61,16 @@ export function ModActions({
   userRole,
   onSuccess,
 }: ModActionsProps) {
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [processingAction, setProcessingAction] = useState<string | null>(null);
   const [isBanDialogOpen, setIsBanDialogOpen] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
-  async function handleAction(action: string) {
-    if (action === "ban" || action === "spamMacro") {
-      if (userRole === "janitor") {
-        toast({
-          title: "Izin Ditolak",
-          description: "Janitor tidak diizinkan melakukan blokir IP",
-          variant: "destructive",
-        });
-        return;
-      }
+  const isProcessing = processingAction !== null;
 
-      if (action === "ban") {
-        if (ipAddress) {
-          if (isBanned) {
-            toast({
-              title: "Informasi",
-              description: "IP ini sudah dalam daftar blokir",
-            });
-            return;
-          }
-          setIsBanDialogOpen(true);
-        } else {
-          toast({
-            title: "Kesalahan",
-            description: "IP Address tidak ditemukan",
-            variant: "destructive",
-          });
-        }
-        return;
-      }
-    }
-
-    setIsProcessing(true);
+  async function executeAction(action: string) {
+    setProcessingAction(action);
     try {
       let result;
 
@@ -102,11 +90,10 @@ export function ModActions({
           }
           break;
         case "delete":
-          if (contentType === "thread") {
-            result = await deleteThread(contentId);
-          } else {
-            result = await deleteReply(contentId);
-          }
+          result =
+            contentType === "thread"
+              ? await deleteThread(contentId)
+              : await deleteReply(contentId);
           break;
         case "resolve":
           result = await resolveReport(reportId);
@@ -120,11 +107,6 @@ export function ModActions({
             contentId,
           );
           break;
-        case "spamMacro":
-          if (ipAddress) {
-            result = await handleSpamMacro(reportId, contentType as "thread" | "reply", contentId, ipAddress);
-          }
-          break;
       }
 
       if (result?.success) {
@@ -132,7 +114,8 @@ export function ModActions({
           title: "Sukses",
           description: "Tindakan berhasil diselesaikan",
         });
-        if (onSuccess) onSuccess();
+        setIsDeleteConfirmOpen(false);
+        onSuccess?.();
         router.refresh();
       } else {
         toast({
@@ -149,119 +132,187 @@ export function ModActions({
         variant: "destructive",
       });
     } finally {
-      setIsProcessing(false);
+      setProcessingAction(null);
     }
   }
 
+  function handleBanClick() {
+    if (userRole === "janitor") {
+      toast({
+        title: "Izin Ditolak",
+        description: "Janitor tidak diizinkan melakukan blokir IP",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!ipAddress) {
+      toast({
+        title: "Kesalahan",
+        description: "IP Address tidak ditemukan",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (isBanned) {
+      toast({
+        title: "Informasi",
+        description: "IP ini sudah dalam daftar blokir",
+      });
+      return;
+    }
+    setIsBanDialogOpen(true);
+  }
+
   return (
-    <div className="flex gap-2 flex-wrap">
-      {contentType === "thread" && (
-        <>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleAction("lock")}
-            disabled={isProcessing}
-            className="flex-1"
-          >
-            {isLocked ? (
-              <>
-                <LockKeyholeOpen className="h-4 w-4 mr-2" />
-                Buka Kunci
-              </>
-            ) : (
-              <>
-                <Lock className="h-4 w-4 mr-2" />
-                Kunci Thread
-              </>
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleAction("pin")}
-            disabled={isProcessing}
-            className="flex-1"
-          >
-            {isPinned ? (
-              <>
-                <PinOff className="h-4 w-4 mr-2" />
-                Lepas Sematan
-              </>
-            ) : (
-              <>
-                <Pin className="h-4 w-4 mr-2" />
-                Sematkan Thread
-              </>
-            )}
-          </Button>
-        </>
-      )}
-      <Button
-        variant="destructive"
-        size="sm"
-        onClick={() => handleAction("delete")}
-        disabled={isProcessing}
-        className="flex-1"
-      >
-        <Trash2 className="h-4 w-4 mr-2" />
-        Hapus
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => handleAction("resolve")}
-        disabled={isProcessing}
-        className="flex-1"
-      >
-        <CheckCircle className="h-4 w-4 mr-2" />
-        Selesaikan
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => handleAction("dismiss")}
-        disabled={isProcessing}
-        className="flex-1"
-      >
-        <XCircle className="h-4 w-4 mr-2" />
-        Abaikan
-      </Button>
-      {ipAddress && userRole !== "janitor" && (
+    <div className="space-y-2.5">
+      {/* Primary Report Decision */}
+      <div className="grid grid-cols-2 gap-2">
         <Button
+          type="button"
+          size="sm"
+          onClick={() => executeAction("resolve")}
+          disabled={isProcessing}
+          className="h-9 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 touch-manipulation"
+        >
+          <CheckCircle className="h-4 w-4 mr-1.5" aria-hidden="true" />
+          {processingAction === "resolve" ? "Memproses…" : "Selesaikan"}
+        </Button>
+        <Button
+          type="button"
           variant="secondary"
           size="sm"
-          onClick={() => handleAction("ban")}
-          disabled={isProcessing || isBanned}
-          className="flex-1"
+          onClick={() => executeAction("dismiss")}
+          disabled={isProcessing}
+          className="h-9 rounded-lg touch-manipulation"
         >
-          <Ban className="h-4 w-4 mr-2" />
-          {isBanned ? "Sudah Diblokir" : "Blokir IP"}
+          <XCircle className="h-4 w-4 mr-1.5" aria-hidden="true" />
+          {processingAction === "dismiss" ? "Memproses…" : "Abaikan"}
         </Button>
-      )}
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => handleAction("markNsfw")}
-        disabled={isProcessing}
-        className="flex-1"
-      >
-        <ShieldAlert className="h-4 w-4 mr-2 text-destructive" />
-        Tandai NSFW
-      </Button>
+      </div>
 
-      {/* {ipAddress && (
+      {/* Content Actions */}
+      <div className="grid grid-cols-2 gap-2">
         <Button
+          type="button"
           variant="destructive"
           size="sm"
-          onClick={() => handleAction("spamMacro")}
+          onClick={() => setIsDeleteConfirmOpen(true)}
           disabled={isProcessing}
-          className="flex-1 bg-red-600 hover:bg-red-700"
+          className="h-9 rounded-lg touch-manipulation"
         >
-          <ShieldAlert className="h-4 w-4 mr-2" />
-          Quick Spam (Ban+Del)
+          <Trash2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
+          {processingAction === "delete" ? "Menghapus…" : "Hapus Konten"}
         </Button>
-      )} */}
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => executeAction("markNsfw")}
+          disabled={isProcessing}
+          className="h-9 rounded-lg touch-manipulation"
+        >
+          <ShieldAlert
+            className="h-4 w-4 mr-1.5 text-destructive"
+            aria-hidden="true"
+          />
+          {processingAction === "markNsfw" ? "Memproses…" : "Tandai NSFW"}
+        </Button>
+
+        {contentType === "thread" && (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => executeAction("lock")}
+              disabled={isProcessing}
+              className="h-9 rounded-lg touch-manipulation"
+            >
+              {isLocked ? (
+                <>
+                  <LockKeyholeOpen
+                    className="h-4 w-4 mr-1.5"
+                    aria-hidden="true"
+                  />
+                  Buka Kunci
+                </>
+              ) : (
+                <>
+                  <Lock className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                  Kunci Thread
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => executeAction("pin")}
+              disabled={isProcessing}
+              className="h-9 rounded-lg touch-manipulation"
+            >
+              {isPinned ? (
+                <>
+                  <PinOff className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                  Lepas Sematan
+                </>
+              ) : (
+                <>
+                  <Pin className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                  Sematkan
+                </>
+              )}
+            </Button>
+          </>
+        )}
+      </div>
+
+      {/* User IP Action */}
+      {ipAddress && userRole !== "janitor" && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={handleBanClick}
+          disabled={isProcessing || isBanned}
+          className="h-9 w-full rounded-lg touch-manipulation"
+        >
+          <Ban className="h-4 w-4 mr-1.5" aria-hidden="true" />
+          {isBanned ? "IP Sudah Diblokir" : "Blokir Alamat IP"}
+        </Button>
+      )}
+
+      {/* Confirm Delete Content */}
+      <AlertDialog
+        open={isDeleteConfirmOpen}
+        onOpenChange={setIsDeleteConfirmOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Hapus {contentType === "thread" ? "Thread" : "Reply"} #{contentId}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Konten yang dihapus tidak akan tampil lagi di situs publik.
+              Pastikan Anda sudah meninjau konteksnya terlebih dahulu.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isProcessing}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                executeAction("delete");
+              }}
+              disabled={isProcessing}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {processingAction === "delete" ? "Menghapus…" : "Ya, Hapus"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {ipAddress && (
         <BanDialog
