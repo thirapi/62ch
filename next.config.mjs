@@ -33,7 +33,21 @@ const nextConfig = {
       expire: 7200,
     }
   },
-  devIndicators: false
+  devIndicators: false,
+  // Boards merged in Desember 2026 (scripts/merge-boards.ts). Thread ids are
+  // unchanged, so /vt/thread/123 lands on /wibu/thread/123.
+  async redirects() {
+    const merged = {
+      vt: "wibu", cb: "wibu",
+      mu: "med", lit: "med",
+      jas: "hobi", oto: "hobi", kul: "hobi",
+      sjrh: "omni", mis: "omni",
+    };
+    return Object.entries(merged).flatMap(([from, to]) => [
+      { source: `/${from}`, destination: `/${to}`, permanent: true },
+      { source: `/${from}/:path*`, destination: `/${to}/:path*`, permanent: true },
+    ]);
+  },
 };
 
 export default withSentryConfig(nextConfig, {
