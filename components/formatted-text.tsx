@@ -253,11 +253,6 @@ function renderInline(
   if (lastIndex < text.length) {
     parts.push(text.substring(lastIndex));
   }
-
-  // Add remaining text
-  if (lastIndex < text.length) {
-    parts.push(text.substring(lastIndex));
-  }
   return parts;
 }
 
