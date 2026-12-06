@@ -114,6 +114,9 @@ export function ExpandableImage({
                 e.stopPropagation();
                 if (isNsfw) setShowNsfw(false);
                 if (isSpoiler) setShowSpoiler(false);
+                // Back to the blurred thumbnail, not a blurred full-size image.
+                setIsExpanded(false);
+                setHoverPos(null);
               }}
               className="hover:text-destructive hover:underline text-[10px]"
               title="Sensor kembali gambar ini"
@@ -147,10 +150,11 @@ export function ExpandableImage({
           isExpanded
             ? "w-full cursor-zoom-out mb-4 clear-both block"
             : cn(
-                "float-left mr-4 mb-2",
+                // Mobile: 125px so the text beside it keeps a readable column.
+                "float-left mr-2.5 mb-1.5 sm:mr-4 sm:mb-2",
                 isOP
-                  ? "max-w-[200px] sm:max-w-[300px]"
-                  : "max-w-[150px] max-h-[150px] sm:max-w-[180px] sm:max-h-[180px]",
+                  ? "max-w-[125px] sm:max-w-[300px]"
+                  : "max-w-[125px] max-h-[125px] sm:max-w-[180px] sm:max-h-[180px]",
               ),
         )}
         onClick={() => {
@@ -177,8 +181,8 @@ export function ExpandableImage({
               : cn(
                   "object-contain",
                   isOP
-                    ? "max-w-[200px] max-h-[200px] sm:max-w-[300px] sm:max-h-[300px]"
-                    : "max-w-[150px] max-h-[150px] sm:max-w-[180px] sm:max-h-[180px]",
+                    ? "max-w-[125px] max-h-[125px] sm:max-w-[300px] sm:max-h-[300px]"
+                    : "max-w-[125px] max-h-[125px] sm:max-w-[180px] sm:max-h-[180px]",
                 ),
           )}
         />

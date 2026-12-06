@@ -448,7 +448,7 @@ export function ThreadClient({
           highlightedId && thread.posterId === highlightedId && "ring-1 ring-accent/30 bg-accent/[0.015] rounded-sm"
         )}
       >
-        <div className="ib-post-metaline border-b border-muted/20 pb-1">
+        <div className="ib-post-metaline border-b border-muted/20 pb-1 max-sm:mb-0 max-sm:gap-x-1.5 max-sm:gap-y-0.5 max-sm:rounded-t-sm max-sm:bg-muted/40 max-sm:px-2 max-sm:py-1.5">
           <Button
             variant="ghost"
             size="icon"
@@ -485,7 +485,7 @@ export function ThreadClient({
             <Lock className="h-3 w-3 text-muted-foreground" />
           )}
           {thread.subject && (
-            <h1 className="ib-subject text-lg mr-2 inline">{thread.subject}</h1>
+            <h1 className="ib-subject text-lg mr-2 inline max-sm:order-1 max-sm:mr-0 max-sm:basis-full max-sm:truncate max-sm:text-base">{thread.subject}</h1>
           )}
           <div className="flex items-baseline gap-1">
             <TripcodeDisplay
@@ -510,6 +510,7 @@ export function ThreadClient({
               ID: {thread.posterId}
             </span>
           )}
+          <span className="flex items-center gap-1.5 sm:contents max-sm:order-2 max-sm:basis-full max-sm:justify-end">
           <span className="text-muted-foreground opacity-70 text-xs shrink-0">
             <FormattedDate date={thread.createdAt} compact className="sm:hidden" />
             <FormattedDate date={thread.createdAt} className="hidden sm:inline" />
@@ -541,11 +542,12 @@ export function ThreadClient({
               onQuote={() => handleQuote(thread.postNumber)}
             />
           </span>
+          </span>
 
 
         </div>
 
-        <div className="mt-1 block">
+        <div className="mt-1 block max-sm:mt-0 max-sm:bg-muted/10 max-sm:px-2.5 max-sm:py-2 max-sm:flow-root">
           {thread.image && (
             <ExpandableImage
               src={thread.image}
@@ -557,7 +559,7 @@ export function ThreadClient({
               onFullScreen={() => handleImageClick(thread.image!)}
             />
           )}
-          <div className="text-base leading-relaxed whitespace-pre-wrap break-words ib-content" data-post-content="true">
+          <div className="text-[15px] sm:text-base leading-relaxed whitespace-pre-wrap break-words ib-content" data-post-content="true">
             <FormattedText content={thread.content} />
             <Backlinks links={getBacklinks(thread.postNumber)} />
           </div>
@@ -565,7 +567,7 @@ export function ThreadClient({
       </div>
 
       {/* Replies */}
-      <div className="space-y-1 mb-8">
+      <div className="space-y-1 max-sm:mt-3 max-sm:space-y-2 mb-8">
         {replies.map((reply) => {
           const hidden = isLoaded && isReplyHidden(reply.id);
           
@@ -573,7 +575,7 @@ export function ThreadClient({
             return (
               <div 
                 key={reply.id} 
-                className="ib-reply border border-muted/20 shadow-sm sm:table block w-fit max-w-full"
+                className="ib-reply border border-muted/20 shadow-sm block w-full max-w-full sm:table sm:w-fit"
               >
                 <div className="px-2 bg-muted/5 flex items-center gap-1 text-[10px] text-muted-foreground opacity-80">
                   <button 
@@ -608,13 +610,15 @@ export function ThreadClient({
                 key={reply.id}
                 id={`p${reply.postNumber}`}
                 className={cn(
-                  "ib-reply border border-muted/20 shadow-sm relative group sm:table block w-fit max-w-full scroll-mt-14",
+                  "ib-reply border border-muted/20 shadow-sm relative group block w-full max-w-full sm:table sm:w-fit scroll-mt-14",
+                  // Mobile: full-width card, header bar + body handle their own padding.
+                  "max-sm:my-0 max-sm:rounded-sm max-sm:p-0",
                   reply.isDeleted && "opacity-70 grayscale-[50%]",
                   quotesMe(reply.content) && "border-l-2 border-l-accent",
                   highlightedId && reply.posterId === highlightedId && "ring-1 ring-accent/30 bg-accent/[0.015] rounded-sm"
                 )}
               >
-                <div className={`ib-post-metaline px-2 pt-1 border-b ${reply.isDeleted ? 'bg-red-500/5' : 'bg-muted/5'}`}>
+                <div className={`ib-post-metaline px-2 pt-1 border-b max-sm:mb-0 max-sm:gap-x-1.5 max-sm:py-1 ${reply.isDeleted ? 'bg-red-500/5' : 'bg-muted/5 max-sm:bg-muted/40'}`}>
                   {reply.isDeleted && (
                     <span className="text-[10px] bg-red-500/10 text-red-500 px-1 mr-1 rounded font-bold border border-red-500/20">
                       DIHAPUS
@@ -646,6 +650,7 @@ export function ThreadClient({
                   {thread.posterId && reply.posterId === thread.posterId && (
                     <span className="text-[10px] text-accent font-bold ml-1">OP</span>
                   )}
+                  <span className="flex items-center gap-1.5 sm:contents max-sm:ml-auto">
                   <span className="text-muted-foreground opacity-70 text-xs shrink-0">
                     <FormattedDate date={reply.createdAt} compact className="sm:hidden" />
                     <FormattedDate date={reply.createdAt} className="hidden sm:inline" />
@@ -676,9 +681,10 @@ export function ThreadClient({
                       onQuote={() => handleQuote(reply.postNumber)}
                     />
                   </span>
+                  </span>
                 </div>
 
-                <div className="p-1 px-2 block overflow-hidden">
+                <div className="p-1 px-2 block overflow-hidden max-sm:px-2.5 max-sm:py-2">
                   {reply.image && (
                     <ExpandableImage
                       src={reply.image}
@@ -689,7 +695,7 @@ export function ThreadClient({
                       onFullScreen={() => handleImageClick(reply.image!)}
                     />
                   )}
-                  <div className="whitespace-pre-wrap break-words leading-relaxed text-sm lg:text-base" data-post-content="true">
+                  <div className="whitespace-pre-wrap break-words leading-relaxed text-[15px] sm:text-sm lg:text-base" data-post-content="true">
                     <FormattedText content={reply.content} />
                     <Backlinks links={getBacklinks(reply.postNumber)} />
                   </div>
@@ -705,7 +711,7 @@ export function ThreadClient({
             <span className="text-muted-foreground/20 font-serif select-none mt-2 hidden lg:inline-block">
               &gt;&gt;
             </span>
-            <div className="px-6 py-8 text-center text-muted-foreground italic border border-dashed border-muted/50 rounded-lg sm:table block w-fit max-w-full">
+            <div className="px-6 py-8 text-center text-muted-foreground italic border border-dashed border-muted/50 rounded-lg block w-full max-w-full sm:table sm:w-fit">
               Belum ada balasan. Jadilah yang pertama memberikan tanggapan!
             </div>
           </div>
