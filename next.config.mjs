@@ -34,6 +34,10 @@ const nextConfig = {
     }
   },
   devIndicators: false,
+  // Reserve text & data mining rights (AI training) on every response.
+  async headers() {
+    return [{ source: "/:path*", headers: [{ key: "tdm-reservation", value: "1" }] }];
+  },
   // Boards merged in Desember 2026 (scripts/merge-boards.ts). Thread ids are
   // unchanged, so /vt/thread/123 lands on /wibu/thread/123.
   async redirects() {

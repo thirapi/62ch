@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "prebuild": "node scripts/build-banners.mjs",
     "build": "next build",
+    "predev": "node scripts/build-banners.mjs",
     "dev": "next dev --turbopack",
     "lint": "eslint .",
     "start": "next start",

@@ -19,9 +19,9 @@ import type { Metadata } from "next";
 import { BoardEntity, BoardCategoryEntity } from "@/lib/entities/board.entity";
 
 export const metadata: Metadata = {
-  title: "62chan",
+  title: { absolute: "62chan - Imageboard Indonesia, Forum Anonim" },
   description:
-    "62chan: Forum papan gambar (imageboard) anonim Indonesia. Beritahu kami jika Anda menemukan masalah yang disebabkan oleh pembaruan sistem di /tlg/",
+    "62chan adalah imageboard Indonesia: forum anonim tanpa akun untuk diskusi bebas soal anime, teknologi, game, media, hobi, dan humaniora. Posting langsung, tanpa daftar.",
   alternates: {
     canonical: "https://62chan.qzz.io",
   },
@@ -83,14 +83,13 @@ export default async function HomePage() {
           <h1 className="flex justify-center">
             <Image
               src="/logo-62chan.svg"
-              alt="62chan"
+              alt="62chan - Imageboard Indonesia"
               width={1741}
               height={1349}
               priority
               data-theme-origin
               className="w-56 sm:w-72 md:w-80 h-auto max-w-[80vw] object-contain"
             />
-            <span className="sr-only">62chan</span>
           </h1>
         </div>
       </header>

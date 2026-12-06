@@ -91,6 +91,11 @@ export const metadata: Metadata = {
     ],
   },
   manifest: "/site.webmanifest",
+  other: {
+    // W3C TDM Reservation Protocol: text & data mining (incl. AI training)
+    // rights are reserved. See also /.well-known/tdmrep.json.
+    "tdm-reservation": "1",
+  },
 };
 
 export const viewport: Viewport = {
@@ -104,14 +109,7 @@ const jsonLd = [
     name: "62chan",
     alternateName: ["Enam Dua Chan", "62 chan", "Enampuluhdua Chan"],
     url: "https://62chan.qzz.io",
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: "https://62chan.qzz.io/search?q={search_term_string}",
-      },
-      "query-input": "required name=search_term_string",
-    },
+    inLanguage: "id-ID",
   },
   {
     "@context": "https://schema.org",
@@ -119,7 +117,7 @@ const jsonLd = [
     name: "62chan",
     alternateName: ["Enam Dua Chan", "62 chan"],
     url: "https://62chan.qzz.io",
-    logo: "https://62chan.qzz.io/opengraph-image",
+    logo: "https://62chan.qzz.io/android-chrome-512x512.png",
     description:
       "62chan adalah forum papan gambar (imageboard) anonim Indonesia untuk diskusi bebas anonim.",
     sameAs: [],

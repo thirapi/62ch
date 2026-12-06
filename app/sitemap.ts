@@ -23,16 +23,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     try {
         // 2. All Boards
         const boardRepository = new BoardRepository();
+        const threadRepository = new ThreadRepository();
         const boards = await boardRepository.findAll();
 
-        const boardRoutes = boards.map((board) => ({
-            url: `${baseUrl}/${board.code}`,
-            lastModified: new Date(),
-        }));
+        // Threads are capped at 128 per board, so 1000 covers every live thread.
+        const latestThreads = await threadRepository.findLatest(1000);
+
+        const boardRoutes = boards.map((board) => {
+            const bumps = latestThreads
+                .filter((t) => t.boardId === board.id)
+                .map((t) => new Date(t.bumpedAt || t.createdAt).getTime());
+            return {
+                url: `${baseUrl}/${board.code}`,
+                lastModified: bumps.length ? new Date(Math.max(...bumps)) : undefined,
+            };
+        });
 
         // 3. Latest Threads
-        const threadRepository = new ThreadRepository();
-        const latestThreads = await threadRepository.findLatest(50);
 
         const threadRoutes = latestThreads.map((thread) => {
             const board = boards.find((b) => b.id === thread.boardId);

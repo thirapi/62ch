@@ -9,6 +9,20 @@ import ThreadPageWrapper from "./thread";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/site-footer";
 
+/** Plain-text excerpt for titles/descriptions: drops >>123 links and greentext markers. */
+function plainText(content: string, max: number) {
+  const text = content
+    .replace(/>>>?\/?\w*\/?\d+/g, "")
+    .replace(/^>+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
+
+function threadTitle(thread: { subject: string | null; content: string }) {
+  return thread.subject?.trim() || plainText(thread.content, 60) || "Utas tanpa judul";
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -33,13 +47,11 @@ export async function generateMetadata({
   }
 
   const { thread } = result;
-  const title =
-    thread.subject ||
-    thread.content.substring(0, 50).replace(/\n/g, " ") + "...";
-  const cleanDescription = thread.content
-    .substring(0, 160)
-    .replace(/\n/g, " ")
-    .replace(/>/g, "");
+  const title = threadTitle(thread);
+  const cleanDescription = plainText(thread.content, 160) || title;
+  // Never put NSFW/spoiler images in link previews.
+  const shareImage =
+    thread.image && !thread.isNsfw && !thread.isSpoiler ? thread.image : "/opengraph-image";
 
   const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || "https://62chan.qzz.io").replace(/\/$/, "");
 
@@ -52,15 +64,18 @@ export async function generateMetadata({
     openGraph: {
       title: `${title} | /${boardCode}/ | 62chan`,
       description: cleanDescription,
-      images: thread.image ? [thread.image] : ["/opengraph-image"],
+      images: [shareImage],
       type: "article",
+      publishedTime: new Date(thread.createdAt).toISOString(),
     },
     twitter: {
-      card: thread.image ? "summary_large_image" : "summary",
+      card: shareImage !== "/opengraph-image" ? "summary_large_image" : "summary",
       title: `${title} | /${boardCode}/ | 62chan`,
       description: cleanDescription,
-      images: thread.image ? [thread.image] : ["/opengraph-image"],
+      images: [shareImage],
     },
+    // Lets SafeSearch filter NSFW threads instead of the whole site.
+    ...(thread.isNsfw ? { other: { rating: "adult" } } : {}),
   };
 }
 
@@ -91,46 +106,42 @@ export default async function ThreadPage({
     notFound();
   }
 
-  const title =
-    thread.subject ||
-    thread.content.substring(0, 50).replace(/\n/g, " ") + "...";
-  const cleanDescription = thread.content
-    .substring(0, 160)
-    .replace(/\n/g, " ")
-    .replace(/>/g, "");
+  const title = threadTitle(thread);
+  const visibleReplies = (replies || []).filter((r) => !r.isDeleted);
 
   const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || "https://62chan.qzz.io").replace(/\/$/, "");
 
+  const threadUrl = `${baseUrl}/${boardCode}/thread/${id}`;
+  const showImage = (img?: string | null, nsfw?: boolean, spoiler?: boolean) =>
+    img && !nsfw && !spoiler ? img : undefined;
+
+  // https://developers.google.com/search/docs/appearance/structured-data/discussion-forum
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "DiscussionForumPosting",
-    "headline": title,
-    "description": cleanDescription,
-    "articleBody": thread.content,
-    "author": {
-      "@type": "Person",
-      "name": thread.author || "Anonymous"
-    },
-    "datePublished": thread.createdAt,
-    "dateModified": thread.bumpedAt || thread.createdAt,
-    "image": thread.image || `${baseUrl}/opengraph-image`,
-    "interactionStatistic": {
+    "@id": threadUrl,
+    url: threadUrl,
+    headline: title,
+    text: thread.content,
+    inLanguage: "id-ID",
+    author: { "@type": "Person", name: thread.author || "Awanama" },
+    datePublished: new Date(thread.createdAt).toISOString(),
+    dateModified: new Date(thread.bumpedAt || thread.createdAt).toISOString(),
+    image: showImage(thread.image, thread.isNsfw, thread.isSpoiler),
+    isPartOf: { "@type": "WebPage", "@id": `${baseUrl}/${boardCode}`, name: `/${board.code}/ - ${board.name}` },
+    interactionStatistic: {
       "@type": "InteractionCounter",
-      "interactionType": "https://schema.org/ReplyAction",
-      "userInteractionCount": replies.length,
+      interactionType: "https://schema.org/CommentAction",
+      userInteractionCount: visibleReplies.length,
     },
-    "publisher": {
-      "@type": "Organization",
-      "name": "62chan",
-      "logo": {
-        "@type": "ImageObject",
-        "url": `${baseUrl}/opengraph-image`
-      }
-    },
-    "mainEntityOfPage": {
-      "@type": "WebPage",
-      "@id": `${baseUrl}/${boardCode}/thread/${id}`
-    }
+    comment: visibleReplies.slice(0, 50).map((r) => ({
+      "@type": "Comment",
+      url: `${threadUrl}#p${r.postNumber}`,
+      text: r.content,
+      author: { "@type": "Person", name: r.author || "Awanama" },
+      datePublished: new Date(r.createdAt).toISOString(),
+      image: showImage(r.image, r.isNsfw, r.isSpoiler),
+    })),
   };
 
   const breadcrumbJsonLd = {

@@ -9,6 +9,8 @@ import { BoardViewToggle } from "@/components/board-view-toggle";
 import { BoardBody } from "@/components/board-body";
 import { Suspense } from "react";
 import { ThreadListSkeleton } from "@/components/page-skeletons";
+import { BoardBanner } from "@/components/board-banner";
+import bannerFiles from "@/lib/banners.generated.json";
 
 // Menggunakan Action layer sesuai Clean Architecture
 import { getAuthUserCached, getBoardByCodeCached } from "@/lib/data/request-cache";
@@ -103,19 +105,37 @@ async function BoardContent({
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ board: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }): Promise<Metadata> {
-  const { board: boardCode } = await params;
+  const [{ board: boardCode }, { page, q }] = await Promise.all([params, searchParams]);
   const board = await getBoardByCodeCached(boardCode);
 
   if (!board) {
     return { title: "Board Not Found" };
   }
 
+  const pageNumber = Math.max(1, Number.parseInt(page ?? "1") || 1);
+  // Sort/view variants all point at the plain list; pages 2+ keep their own URL.
+  const canonical = `/${board.code}${pageNumber > 1 ? `?page=${pageNumber}` : ""}`;
+  const title = `/${board.code}/ - ${board.name}${pageNumber > 1 ? ` (hal. ${pageNumber})` : ""}`;
+  const description =
+    board.description || `Papan /${board.code}/ - ${board.name} di 62chan.`;
+
   return {
-    title: `/${board.code}/ - ${board.name}`,
-    description: board.description || `Papan /${board.code}/ - ${board.name} di 62chan.`,
+    title,
+    description,
+    alternates: { canonical },
+    // Search result pages are thin duplicates; keep them out of the index.
+    robots: q ? { index: false, follow: true } : undefined,
+    openGraph: {
+      title: `${title} | 62chan`,
+      description,
+      url: canonical,
+      type: "website",
+    },
   };
 }
 
@@ -147,6 +167,11 @@ export default async function BoardPage({
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <header className="py-5 sm:py-10 px-3 sm:px-4 text-center border-b mb-1 sm:mb-4 flex flex-col items-center bg-muted/5">
+        <BoardBanner
+          banners={(bannerFiles as string[]).filter(
+            (f) => f.startsWith("umum-") || f.startsWith(`${board.code}-`),
+          )}
+        />
         <h1 className="text-3xl sm:text-3xl lg:text-4xl font-bold text-accent tracking-tight">
           /{board.code}/
         </h1>
