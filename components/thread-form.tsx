@@ -301,13 +301,7 @@ export function ThreadForm({ boardId, boardCode, userRole }: ThreadFormProps) {
                 <div className="text-[10px] font-mono text-muted-foreground opacity-50">
                   {content.length}/2000
                 </div>
-                <EmojiPicker
-                  onSelect={(tag) => {
-                    setContent((prev) => prev + tag + " ");
-                    const textarea = document.getElementById("content") as HTMLTextAreaElement;
-                    if (textarea) textarea.focus();
-                  }}
-                />
+                <EmojiPicker textareaId="content" value={content} onChange={setContent} />
               </div>
             </div>
           </PostFormRow>

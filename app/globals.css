@@ -148,6 +148,16 @@
     color: #789922;
   }
 
+  /* "<line", the mirror of greentext */
+  .pinktext {
+    color: #e0727f;
+  }
+
+  /* ==text== */
+  .redtext {
+    @apply font-bold text-[#c40000] dark:text-[#ff5c5c];
+  }
+
   .spoiler {
     @apply bg-foreground text-foreground rounded-xs px-1 hover:text-background transition-colors cursor-help;
   }

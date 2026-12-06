@@ -77,27 +77,26 @@ function getYouTubeId(url: string) {
   return match && match[2].length === 11 ? match[2] : null;
 }
 
-function TextLine({
-  text,
-  disableEmbeds,
-  preview,
-}: {
-  text: string;
-  disableEmbeds?: boolean;
-  preview?: boolean;
-}) {
-  // Check if it's greentext
-  const isPostQuote = /^>>\d+/.test(text);
-  const isCrossBoardLink = /^>>>\/[a-zA-Z0-9_-]+\/?/.test(text);
-  const isGreentext = text.startsWith(">") && !isPostQuote && !isCrossBoardLink;
+/**
+ * Inline markup within one line. Formatting tags nest ([b][i]x[/i][/b],
+ * [spoiler]::emoji::[/spoiler]); [code] stays literal.
+ */
+function renderInline(
+  text: string,
+  { disableEmbeds, preview }: { disableEmbeds?: boolean; preview?: boolean },
+  keyBase = "t",
+  depth = 0,
+): React.ReactNode[] {
+  // Depth guard: nested tags are rare, a runaway pattern shouldn't recurse forever.
+  const inner = (content: string) =>
+    depth < 6 ? renderInline(content, { disableEmbeds, preview }, `${keyBase}-${depth}`, depth + 1) : content;
 
-  // Parse for quotes, spoilers, emojis, and URLs
-  const parts = [];
+  const parts: React.ReactNode[] = [];
   let lastIndex = 0;
 
   // Regex for >>>/board/, >>123, emojis ::name::, URLs, and various formatting tags
   const regex =
-    />>>\/([a-zA-Z0-9_-]+)\/?|>>(\d+)|::([a-zA-Z0-9_-]+)::|\[spoiler\](.*?)\[\/spoiler\]|(https?:\/\/[^\s]+)|(www\.[^\s]+)|\[b\](.*?)\[\/b\]|\[i\](.*?)\[\/i\]|\[u\](.*?)\[\/u\]|\[s\](.*?)\[\/s\]|\[code\](.*?)\[\/code\]/g;
+    />>>\/([a-zA-Z0-9_-]+)\/?|>>(\d+)|::([a-zA-Z0-9_-]+)::|\[spoiler\](.*?)\[\/spoiler\]|(https?:\/\/[^\s]+)|(www\.[^\s]+)|\[b\](.*?)\[\/b\]|\[i\](.*?)\[\/i\]|\[u\](.*?)\[\/u\]|\[s\](.*?)\[\/s\]|\[code\](.*?)\[\/code\]|==(.+?)==/g;
   let match;
 
   while ((match = regex.exec(text)) !== null) {
@@ -112,7 +111,7 @@ function TextLine({
       const linkText = match[0];
       parts.push(
         <Link
-          key={match.index}
+          key={`${keyBase}-${match.index}`}
           href={`/${boardCode}`}
           className="quote-link"
         >
@@ -124,7 +123,7 @@ function TextLine({
       const postNumber = parseInt(match[2]);
       parts.push(
         <PostQuote
-          key={match.index}
+          key={`${keyBase}-${match.index}`}
           postNumber={postNumber}
           noLink={preview}
           className={preview ? "opacity-70" : ""}
@@ -137,7 +136,7 @@ function TextLine({
       if (emojiUrl) {
         parts.push(
           <img
-            key={match.index}
+            key={`${keyBase}-${match.index}`}
             src={emojiUrl}
             alt={emojiName}
             title={`:${emojiName}:`}
@@ -152,14 +151,14 @@ function TextLine({
       // It's a spoiler
       if (preview) {
         parts.push(
-          <span key={match.index} className="opacity-50 italic">
+          <span key={`${keyBase}-${match.index}`} className="opacity-50 italic">
             [spoiler]
           </span>,
         );
       } else {
         parts.push(
-          <span key={match.index} className="spoiler">
-            {match[4]}
+          <span key={`${keyBase}-${match.index}`} className="spoiler">
+            {inner(match[4])}
           </span>,
         );
       }
@@ -169,17 +168,17 @@ function TextLine({
       const videoId = getYouTubeId(url);
 
       if (videoId && !disableEmbeds && !preview) {
-        parts.push(<YouTubeEmbed key={match.index} videoId={videoId} />);
+        parts.push(<YouTubeEmbed key={`${keyBase}-${match.index}`} videoId={videoId} />);
       } else if (preview) {
         parts.push(
-          <span key={match.index} className="text-accent/70">
+          <span key={`${keyBase}-${match.index}`} className="text-accent/70">
             {url}
           </span>,
         );
       } else {
         parts.push(
           <a
-            key={match.index}
+            key={`${keyBase}-${match.index}`}
             href={url}
             className="url-link"
             target="_blank"
@@ -196,17 +195,17 @@ function TextLine({
       const videoId = getYouTubeId(fullUrl);
 
       if (videoId && !disableEmbeds && !preview) {
-        parts.push(<YouTubeEmbed key={match.index} videoId={videoId} />);
+        parts.push(<YouTubeEmbed key={`${keyBase}-${match.index}`} videoId={videoId} />);
       } else if (preview) {
         parts.push(
-          <span key={match.index} className="text-accent/70">
+          <span key={`${keyBase}-${match.index}`} className="text-accent/70">
             {url}
           </span>,
         );
       } else {
         parts.push(
           <a
-            key={match.index}
+            key={`${keyBase}-${match.index}`}
             href={fullUrl}
             className="url-link"
             target="_blank"
@@ -218,25 +217,32 @@ function TextLine({
       }
     } else if (match[7]) {
       // [b] Bold
-      parts.push(<strong key={match.index}>{match[7]}</strong>);
+      parts.push(<strong key={`${keyBase}-${match.index}`}>{inner(match[7])}</strong>);
     } else if (match[8]) {
       // [i] Italic
-      parts.push(<em key={match.index}>{match[8]}</em>);
+      parts.push(<em key={`${keyBase}-${match.index}`}>{inner(match[8])}</em>);
     } else if (match[9]) {
       // [u] Underline
-      parts.push(<u key={match.index}>{match[9]}</u>);
+      parts.push(<u key={`${keyBase}-${match.index}`}>{inner(match[9])}</u>);
     } else if (match[10]) {
       // [s] Strikethrough
-      parts.push(<s key={match.index}>{match[10]}</s>);
+      parts.push(<s key={`${keyBase}-${match.index}`}>{inner(match[10])}</s>);
     } else if (match[11]) {
       // [code] Code
       parts.push(
         <code 
-          key={match.index} 
+          key={`${keyBase}-${match.index}`} 
           className="bg-muted px-1.5 py-0.5 rounded text-[0.9em] font-mono border border-muted-foreground/10"
         >
           {match[11]}
         </code>
+      );
+    } else if (match[12]) {
+      // ==Redtext==
+      parts.push(
+        <span key={`${keyBase}-${match.index}`} className="redtext">
+          {inner(match[12])}
+        </span>
       );
     }
 
@@ -248,10 +254,39 @@ function TextLine({
     parts.push(text.substring(lastIndex));
   }
 
+  // Add remaining text
+  if (lastIndex < text.length) {
+    parts.push(text.substring(lastIndex));
+  }
+  return parts;
+}
+
+function TextLine({
+  text,
+  disableEmbeds,
+  preview,
+}: {
+  text: string;
+  disableEmbeds?: boolean;
+  preview?: boolean;
+}) {
+  // Check if it's greentext
+  const isPostQuote = /^>>\d+/.test(text);
+  const isCrossBoardLink = /^>>>\/[a-zA-Z0-9_-]+\/?/.test(text);
+  const isGreentext = text.startsWith(">") && !isPostQuote && !isCrossBoardLink;
+  // Pinktext: the mirror of greentext, a line starting with "<".
+  const isPinktext = text.startsWith("<");
+
+  const parts = renderInline(text, { disableEmbeds, preview });
+
   const result = parts.length > 0 ? parts : text;
 
   if (isGreentext) {
     return <span className="greentext">{result}</span>;
+  }
+
+  if (isPinktext) {
+    return <span className="pinktext">{result}</span>;
   }
 
   return <>{result}</>;

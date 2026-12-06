@@ -206,13 +206,9 @@ export function ReplyForm({
                   {state.content.length}/2000
                 </div>
                 <EmojiPicker
-                  onSelect={(tag) => {
-                    setContent((prev) => prev + tag + " ");
-                    const textarea = document.getElementById(`${prefix}reply-content`) as HTMLTextAreaElement;
-                    if (textarea) {
-                      textarea.focus();
-                    }
-                  }}
+                  textareaId={`${prefix}reply-content`}
+                  value={state.content}
+                  onChange={setContent}
                 />
               </div>
             </div>
@@ -355,7 +351,7 @@ export function ReplyForm({
                 Gunakan {`[spoiler]teks[/spoiler]`} untuk menyembunyikan teks.
               </p>
               <p>
-                Format: [b]tebal[/b], [i]miring[/i], [u]garis bawah[/u], [s]coret[/s], [code]kode[/code].
+                Format: [b]tebal[/b], [i]miring[/i], [u]garis bawah[/u], [s]coret[/s], [code]kode[/code], ==redtext==, &lt;pinktext. Semua ada di tab Format pada tombol emoji.
               </p>
               <p>
                 Gunakan {`Nama#Sandi`} di kolom Nama untuk membuat Tripcode.
