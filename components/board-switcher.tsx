@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, LayoutGrid } from "lucide-react";
+import { BoardsIcon, ChevronDownIcon } from "@/components/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,9 +28,9 @@ export function BoardSwitcher({ boards }: BoardSwitcherProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
               <button className="flex items-center gap-1 px-1.5 py-1 hover:bg-accent/10 rounded-md transition-colors text-accent font-bold cursor-pointer text-[10px] sm:text-[11px] flex-shrink-0">
-              <LayoutGrid className="size-3.5" />
+              <BoardsIcon className="size-3.5" />
               <span>Boards</span>
-              <ChevronDown className="size-3 opacity-50" />
+              <ChevronDownIcon className="size-3 opacity-50" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

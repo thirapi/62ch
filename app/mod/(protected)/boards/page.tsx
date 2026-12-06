@@ -19,29 +19,29 @@ export default async function BoardsPage() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-3">
-        <header>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <header className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-balance">
             Manajemen Board
           </h1>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground">
             Kelola daftar board yang tersedia di situs ({boards.length} total)
           </p>
         </header>
         <Button
           asChild
           size="sm"
-          className="h-9 rounded-full px-4 self-start sm:self-auto"
+          className="h-9 rounded-md px-3.5 text-xs font-medium self-start sm:self-auto"
         >
           <Link href="/mod/boards/new">
-            <Plus className="h-4 w-4 mr-1.5" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
             Board Baru
           </Link>
         </Button>
       </div>
 
       {boards.length === 0 ? (
-        <div className="py-16 text-center text-muted-foreground rounded-2xl bg-muted/25 text-sm">
+        <div className="py-12 text-center text-muted-foreground rounded-lg border border-border/60 bg-card text-sm">
           Belum ada board yang terdaftar.
         </div>
       ) : (

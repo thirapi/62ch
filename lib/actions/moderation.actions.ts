@@ -5,21 +5,19 @@ import { revalidatePath } from "next/cache"
 
 const { moderationController, reportController } = container
 
-import { lucia } from "@/lib/auth"
-import { cookies } from "next/headers"
+import { cache } from "react"
+import { getAuthUserCached } from "@/lib/data/request-cache"
 import { getClientIp } from "@/lib/utils/get-ip"
 
-export async function getModeratorAuthorizer() {
-  const cookieStore = await cookies()
-  const sessionId = cookieStore.get(lucia.sessionCookieName)?.value || null
+/**
+ * Memoized per request (React `cache`): the protected layout, the page and every
+ * data action on it all authorize, but the session lookup + janitor board query
+ * should hit the database only once per render.
+ */
+const authorizeStaffCached = cache(async () => {
+  const user = await getAuthUserCached()
 
-  if (!sessionId) {
-    throw new Error("Unauthorized: No session found")
-  }
-
-  const { session, user } = await lucia.validateSession(sessionId)
-
-  if (!session) {
+  if (!user) {
     throw new Error("Unauthorized: Invalid session")
   }
 
@@ -33,6 +31,10 @@ export async function getModeratorAuthorizer() {
   }
 
   return enrichedUser
+})
+
+export async function getModeratorAuthorizer() {
+  return authorizeStaffCached()
 }
 
 export async function getAdminOrModeratorAuthorizer() {
@@ -169,6 +171,80 @@ export async function bulkResolveReports(reportIds: number[]) {
 
 export async function bulkDismissReports(reportIds: number[]) {
   return handleModerationAction((user) => moderationController.bulkDismissReports(user, reportIds))
+}
+
+export async function getStaffSessionInfo(): Promise<{
+  role: "admin" | "moderator" | "janitor"
+  janitorBoardCodes: string[]
+} | null> {
+  try {
+    const user = await getModeratorAuthorizer()
+    let janitorBoardCodes: string[] = []
+
+    if (user.role === "janitor" && user.janitorBoards.length > 0) {
+      const allBoards = await container.boardRepository.findAll()
+      const allowedSet = new Set(user.janitorBoards)
+      janitorBoardCodes = allBoards
+        .filter((b) => allowedSet.has(b.id))
+        .map((b) => b.code)
+    }
+
+    return {
+      role: user.role as "admin" | "moderator" | "janitor",
+      janitorBoardCodes,
+    }
+  } catch {
+    return null
+  }
+}
+
+export async function getPostIpForMod(contentType: "thread" | "reply", contentId: number) {
+  try {
+    await getAdminOrModeratorAuthorizer()
+    const ipAddress = await container.postRepository.getPostIp(contentType, contentId)
+    if (!ipAddress) {
+      return { success: false, error: "IP Address tidak ditemukan" }
+    }
+    return { success: true, ipAddress }
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Akses ditolak" }
+  }
+}
+
+export async function getModRecentPosts(limit = 30, offset = 0, boardId?: number) {
+  try {
+    const user = await getModeratorAuthorizer()
+    let boardIds: number[] | undefined = boardId ? [boardId] : undefined
+
+    if (user.role === "janitor") {
+      if (boardId) {
+        if (!user.janitorBoards.includes(boardId)) {
+          return { posts: [], total: 0 }
+        }
+        boardIds = [boardId]
+      } else {
+        boardIds = user.janitorBoards
+      }
+    }
+
+    const result = await container.postRepository.getModRecentPosts({
+      limit,
+      offset,
+      boardIds,
+    })
+
+    if (user.role === "janitor") {
+      return {
+        ...result,
+        posts: result.posts.map((p) => ({ ...p, ipAddress: null })),
+      }
+    }
+
+    return result
+  } catch (error) {
+    console.error("Error fetching mod recent posts:", error)
+    return { posts: [], total: 0 }
+  }
 }
 
 export async function handleSpamMacro(reportId: number, contentType: "thread" | "reply", contentId: number, ipAddress: string) {

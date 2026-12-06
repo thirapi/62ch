@@ -62,7 +62,7 @@ export function ModerationBoardFilter({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="font-mono text-[11px] text-muted-foreground">
+      <span className="text-xs font-medium text-muted-foreground">
         Board:
       </span>
 
@@ -72,7 +72,7 @@ export function ModerationBoardFilter({
           variant="ghost"
           size="sm"
           className={cn(
-            "h-7 rounded-full px-3 text-xs transition-colors touch-manipulation",
+            "h-8 rounded-full px-3 text-xs font-medium transition-colors touch-manipulation",
             !selectedBoardCode
               ? "bg-accent/15 text-accent font-semibold hover:bg-accent/20"
               : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -86,29 +86,29 @@ export function ModerationBoardFilter({
           <PopoverTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               role="combobox"
               aria-expanded={open}
               aria-label="Pilih filter board"
               size="sm"
               className={cn(
-                "h-7 rounded-full px-3 text-xs flex items-center gap-1.5 transition-colors touch-manipulation",
+                "h-8 rounded-full px-3 text-xs font-medium flex items-center gap-1.5 transition-colors touch-manipulation",
                 selectedBoardCode
-                  ? "bg-accent/15 text-accent font-mono font-semibold hover:bg-accent/20"
-                  : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "border-accent/40 bg-accent/15 text-accent font-semibold hover:bg-accent/20"
+                  : "border-border/70 bg-background text-muted-foreground hover:bg-muted/60 hover:text-foreground",
               )}
             >
-              <Search className="h-3 w-3 opacity-60" aria-hidden="true" />
+              <Search className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
               <span>
                 {selectedBoard ? `/${selectedBoard.code}/` : "Cari Board…"}
               </span>
               <ChevronsUpDown
-                className="h-3 w-3 shrink-0 opacity-50"
+                className="h-3.5 w-3.5 shrink-0 opacity-50"
                 aria-hidden="true"
               />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-[240px] p-0 rounded-xl" align="start">
+          <PopoverContent className="w-[240px] p-0 rounded-lg border-border" align="start">
             <Command>
               <CommandInput placeholder="Ketik kode board (misal: b)…" />
               <CommandList className="overscroll-contain">

@@ -20,28 +20,28 @@ export default async function CategoriesPage() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-3">
-        <header>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <header className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-balance">
             Manajemen Kategori
           </h1>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground">
             Kelola pengelompokan board ({categories.length} kategori)
           </p>
         </header>
         <CategoryFormDialog mode="create">
           <Button
             size="sm"
-            className="h-9 rounded-full px-4 self-start sm:self-auto"
+            className="h-9 rounded-md px-3.5 text-xs font-medium self-start sm:self-auto"
           >
-            <Plus className="h-4 w-4 mr-1.5" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
             Kategori Baru
           </Button>
         </CategoryFormDialog>
       </div>
 
       {categories.length === 0 ? (
-        <div className="py-16 text-center text-muted-foreground rounded-2xl bg-muted/25 text-sm">
+        <div className="py-12 text-center text-muted-foreground rounded-lg border border-border/60 bg-card text-sm">
           Belum ada kategori yang terdaftar.
         </div>
       ) : (

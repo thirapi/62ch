@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { getBoardList } from "@/lib/actions/home.actions";
-import { cookies } from "next/headers";
-import { lucia } from "@/lib/auth";
+import { getAuthUserCached } from "@/lib/data/request-cache";
 import { NavControls } from "./nav-controls";
 import { NavWrapper } from "./nav-wrapper";
 import { HomeLink } from "./home-link";
@@ -14,18 +13,15 @@ async function BoardListSection() {
 }
 
 async function NavControlsSection() {
-  const sessionId =
-    (await cookies()).get(lucia.sessionCookieName)?.value ?? null;
-  const { user } = sessionId
-    ? await lucia.validateSession(sessionId)
-    : { user: null };
+  // Deduped with the page's own session lookup (React cache, per request).
+  const user = await getAuthUserCached();
   return <NavControls user={user} />;
 }
 
 export function BoardNav() {
   return (
     <NavWrapper>
-      <div className="flex items-center justify-between w-full px-1">
+      <div className="flex items-center justify-between w-full">
         <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
           <span className="text-muted-foreground/50">[</span>
           {/* Home Link */}

@@ -59,7 +59,7 @@ export async function getLatestPosts(limit = 10, beforeDate?: Date) {
   }
 }
 
-export async function getRecentImages(limit = 12) {
+export async function getRecentImages(limit = 12, beforeDate?: Date) {
   'use cache'
   cacheLife({
     stale: 60,
@@ -70,7 +70,7 @@ export async function getRecentImages(limit = 12) {
 
   try {
     const { container } = await import("@/lib/di/container")
-    return await container.homeController.getRecentImages(limit)
+    return await container.homeController.getRecentImages(limit, beforeDate)
   } catch (error) {
     console.error("Error fetching recent images:", error)
     return []

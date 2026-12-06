@@ -168,18 +168,18 @@ export default async function ThreadPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
       />
-      <header className="py-1.5 px-3 sm:px-4 border-b flex items-center justify-between gap-2 bg-muted/5 text-xs sm:text-sm">
-        <div className="flex items-center gap-2 font-mono">
+      <header className="px-3 sm:px-4 border-b flex items-center justify-between gap-2 bg-muted/5 font-mono text-xs sm:text-[11px]">
+        <div className="flex items-center gap-3 sm:gap-2">
           <Link
             href={`/${boardCode}`}
-            className="text-accent hover:underline font-bold whitespace-nowrap"
+            className="inline-flex items-center min-h-10 sm:min-h-0 sm:py-1.5 text-accent hover:underline font-bold whitespace-nowrap touch-manipulation"
           >
             <span className="hidden sm:inline">[ Kembali ke /{boardCode}/ ]</span>
             <span className="sm:hidden">[ Kembali ]</span>
           </Link>
           <Link
             href={`/${boardCode}?view=catalog`}
-            className="text-accent hover:underline font-bold whitespace-nowrap"
+            className="inline-flex items-center min-h-10 sm:min-h-0 sm:py-1.5 text-accent hover:underline font-bold whitespace-nowrap touch-manipulation"
           >
             [ Katalog ]
           </Link>

@@ -1,5 +1,5 @@
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { headers } from "next/headers";
 import {
   getBoardList,
@@ -11,16 +11,12 @@ import {
 } from "@/lib/actions/home.actions";
 import { HomeAnnouncement } from "@/components/home-announcement";
 import { footerLinks, footerText } from "@/constants/footer";
-import { FormattedText } from "@/components/formatted-text";
-import { getThumbnailUrl } from "@/lib/utils/image";
 import { LatestPosts } from "@/components/latest-posts";
-import { ThreadPreview } from "@/components/thread-preview";
 import { BoardLink } from "@/components/board-link";
 import { SiteFooter } from "@/components/site-footer";
-import { RecentImage } from "@/components/recent-image";
+import { RecentImages } from "@/components/recent-images";
 import type { Metadata } from "next";
 import { BoardEntity, BoardCategoryEntity } from "@/lib/entities/board.entity";
-import { VerifiedLink } from "@/components/verified-link";
 
 export const metadata: Metadata = {
   title: "62chan",
@@ -57,7 +53,8 @@ export default async function HomePage() {
   const userAgent = headerList.get("user-agent") || "";
   const isMobile = /mobile/i.test(userAgent);
 
-  const postsLimit = isMobile ? 20 : 25;
+  // Mobile shows a short list + "muat lebih banyak"; desktop scrolls in a box.
+  const postsLimit = isMobile ? 10 : 25;
   const imagesLimit = isMobile ? 8 : 12;
 
   const [boards, categories, latestPosts, recentImages, announcements] =
@@ -85,12 +82,12 @@ export default async function HomePage() {
         <div className="container mx-auto px-4 relative">
           <h1 className="flex justify-center">
             <Image
-              src="/logo-62chan.webp"
+              src="/logo-62chan.svg"
               alt="62chan"
-              width={640}
-              height={496}
+              width={1741}
+              height={1349}
               priority
-              sizes="(max-width: 640px) 224px, (max-width: 768px) 288px, 320px"
+              data-theme-origin
               className="w-56 sm:w-72 md:w-80 h-auto max-w-[80vw] object-contain"
             />
             <span className="sr-only">62chan</span>
@@ -142,45 +139,7 @@ export default async function HomePage() {
 
               {/* Recent Images */}
               {recentImages.length > 0 && (
-                <section className="lg:col-span-7 flex flex-col h-full">
-                  <h2 className="text-lg font-semibold mb-3 text-accent border-b pb-1">
-                    Gambar Terbaru
-                  </h2>
-
-                  <div className="relative flex-1">
-                    <div className="overflow-y-auto max-h-[440px] sm:max-h-[642px] pr-2 custom-scrollbar">
-                      <div className="columns-2 sm:columns-3 gap-2">
-                        {recentImages.map((image) => (
-                          <div key={`img-wrap-${image.postNumber}-${image.id}`} className="break-inside-avoid mb-2 w-full">
-                            <ThreadPreview
-                              key={`img-preview-${image.id}`}
-                              subject={image.threadSubject}
-                              excerpt={image.threadExcerpt}
-                              boardCode={image.boardCode}
-                              isNsfw={image.isNsfw}
-                              isSpoiler={image.isSpoiler}
-                            >
-                              <VerifiedLink
-                                key={`${image.id}-${image.imageUrl}`}
-                                href={`/${image.boardCode}/thread/${image.threadId}#p${image.postNumber}`}
-                                className="group block w-full"
-                              >
-                                <RecentImage
-                                  imageUrl={image.imageUrl}
-                                  isNsfw={image.isNsfw}
-                                  isSpoiler={image.isSpoiler}
-                                  boardCode={image.boardCode}
-                                />
-                              </VerifiedLink>
-                            </ThreadPreview>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    {/* Fade gradient hint */}
-                    <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-background to-transparent" />
-                  </div>
-                </section>
+                <RecentImages initialImages={recentImages} isMobile={isMobile} />
               )}
             </div>
           </div>

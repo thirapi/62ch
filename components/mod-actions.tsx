@@ -63,6 +63,7 @@ export function ModActions({
 }: ModActionsProps) {
   const [processingAction, setProcessingAction] = useState<string | null>(null);
   const [isBanDialogOpen, setIsBanDialogOpen] = useState(false);
+  const [banAndDeleteMode, setBanAndDeleteMode] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -136,7 +137,7 @@ export function ModActions({
     }
   }
 
-  function handleBanClick() {
+  function handleBanClick(andDelete = false) {
     if (userRole === "janitor") {
       toast({
         title: "Izin Ditolak",
@@ -153,18 +154,19 @@ export function ModActions({
       });
       return;
     }
-    if (isBanned) {
+    if (isBanned && !andDelete) {
       toast({
         title: "Informasi",
         description: "IP ini sudah dalam daftar blokir",
       });
       return;
     }
+    setBanAndDeleteMode(andDelete);
     setIsBanDialogOpen(true);
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {/* Primary Report Decision */}
       <div className="grid grid-cols-2 gap-2">
         <Button
@@ -172,20 +174,20 @@ export function ModActions({
           size="sm"
           onClick={() => executeAction("resolve")}
           disabled={isProcessing}
-          className="h-9 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 touch-manipulation"
+          className="h-8 rounded-md bg-accent text-accent-foreground hover:bg-accent/90 text-xs font-medium touch-manipulation"
         >
-          <CheckCircle className="h-4 w-4 mr-1.5" aria-hidden="true" />
+          <CheckCircle className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
           {processingAction === "resolve" ? "Memproses…" : "Selesaikan"}
         </Button>
         <Button
           type="button"
-          variant="secondary"
+          variant="outline"
           size="sm"
           onClick={() => executeAction("dismiss")}
           disabled={isProcessing}
-          className="h-9 rounded-lg touch-manipulation"
+          className="h-8 rounded-md text-xs font-medium touch-manipulation"
         >
-          <XCircle className="h-4 w-4 mr-1.5" aria-hidden="true" />
+          <XCircle className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
           {processingAction === "dismiss" ? "Memproses…" : "Abaikan"}
         </Button>
       </div>
@@ -198,22 +200,22 @@ export function ModActions({
           size="sm"
           onClick={() => setIsDeleteConfirmOpen(true)}
           disabled={isProcessing}
-          className="h-9 rounded-lg touch-manipulation"
+          className="h-8 rounded-md text-xs font-medium touch-manipulation"
         >
-          <Trash2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
-          {processingAction === "delete" ? "Menghapus…" : "Hapus Konten"}
+          <Trash2 className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+          {processingAction === "delete" ? "Menghapus…" : "Hapus"}
         </Button>
 
         <Button
           type="button"
-          variant="secondary"
+          variant="outline"
           size="sm"
           onClick={() => executeAction("markNsfw")}
           disabled={isProcessing}
-          className="h-9 rounded-lg touch-manipulation"
+          className="h-8 rounded-md text-xs font-medium touch-manipulation"
         >
           <ShieldAlert
-            className="h-4 w-4 mr-1.5 text-destructive"
+            className="h-3.5 w-3.5 mr-1.5 text-destructive"
             aria-hidden="true"
           />
           {processingAction === "markNsfw" ? "Memproses…" : "Tandai NSFW"}
@@ -223,43 +225,43 @@ export function ModActions({
           <>
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={() => executeAction("lock")}
               disabled={isProcessing}
-              className="h-9 rounded-lg touch-manipulation"
+              className="h-8 rounded-md text-xs font-medium touch-manipulation"
             >
               {isLocked ? (
                 <>
                   <LockKeyholeOpen
-                    className="h-4 w-4 mr-1.5"
+                    className="h-3.5 w-3.5 mr-1.5"
                     aria-hidden="true"
                   />
                   Buka Kunci
                 </>
               ) : (
                 <>
-                  <Lock className="h-4 w-4 mr-1.5" aria-hidden="true" />
-                  Kunci Thread
+                  <Lock className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                  Kunci
                 </>
               )}
             </Button>
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={() => executeAction("pin")}
               disabled={isProcessing}
-              className="h-9 rounded-lg touch-manipulation"
+              className="h-8 rounded-md text-xs font-medium touch-manipulation"
             >
               {isPinned ? (
                 <>
-                  <PinOff className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                  <PinOff className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
                   Lepas Sematan
                 </>
               ) : (
                 <>
-                  <Pin className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                  <Pin className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
                   Sematkan
                 </>
               )}
@@ -270,17 +272,30 @@ export function ModActions({
 
       {/* User IP Action */}
       {ipAddress && userRole !== "janitor" && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={handleBanClick}
-          disabled={isProcessing || isBanned}
-          className="h-9 w-full rounded-lg touch-manipulation"
-        >
-          <Ban className="h-4 w-4 mr-1.5" aria-hidden="true" />
-          {isBanned ? "IP Sudah Diblokir" : "Blokir Alamat IP"}
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => handleBanClick(false)}
+            disabled={isProcessing || isBanned}
+            className="h-8 rounded-md text-xs font-medium touch-manipulation"
+          >
+            <Ban className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+            {isBanned ? "Sudah Diblokir" : "Blokir IP"}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={() => handleBanClick(true)}
+            disabled={isProcessing}
+            className="h-8 rounded-md text-xs font-medium touch-manipulation"
+          >
+            <Ban className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+            Blokir &amp; Hapus
+          </Button>
+        </div>
       )}
 
       {/* Confirm Delete Content */}
@@ -318,7 +333,16 @@ export function ModActions({
         <BanDialog
           ipAddress={ipAddress}
           isOpen={isBanDialogOpen}
-          onOpenChange={setIsBanDialogOpen}
+          onOpenChange={(open) => {
+            setIsBanDialogOpen(open);
+            if (!open) setBanAndDeleteMode(false);
+          }}
+          onSuccess={() => {
+            if (banAndDeleteMode) {
+              setBanAndDeleteMode(false);
+              executeAction("delete");
+            }
+          }}
         />
       )}
     </div>

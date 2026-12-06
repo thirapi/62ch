@@ -264,6 +264,7 @@ export const container = {
   deletePostWithPasswordUseCase,
   searchThreadsUseCase,
   boardRepository, // Export repository for actions
+  postRepository,
   threadRepository,
   replyRepository,
   categoryRepository,

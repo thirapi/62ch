@@ -1,4 +1,14 @@
-export interface LatestPostEntity {
+/** Thread-level stats shown in the home hover preview. */
+export interface ThreadPreviewStats {
+  threadPostNumber?: number | null
+  threadCreatedAt?: Date | null
+  threadReplyCount?: number
+  threadImageCount?: number
+  threadIsLocked?: boolean
+  threadIsPinned?: boolean
+}
+
+export interface LatestPostEntity extends ThreadPreviewStats {
   id: number
   postNumber: number
   type: "thread" | "reply"
@@ -16,7 +26,7 @@ export interface LatestPostEntity {
   isSpoiler?: boolean
 }
 
-export interface RecentImageEntity {
+export interface RecentImageEntity extends ThreadPreviewStats {
   id: number
   postNumber: number
   imageUrl: string
@@ -25,6 +35,9 @@ export interface RecentImageEntity {
   threadId: number
   isNsfw: boolean
   isSpoiler: boolean
+  /** Original pixel size, used to reserve space before the thumbnail loads. */
+  imageWidth?: number | null
+  imageHeight?: number | null
   // Preview fields
   threadSubject?: string | null
   threadExcerpt?: string | null

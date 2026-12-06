@@ -3,9 +3,10 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
+import { useThemeTransition } from "@/hooks/use-theme-transition";
 import {
   ArrowLeft,
+  Clock,
   FolderKanban,
   History,
   LayoutGrid,
@@ -49,6 +50,12 @@ function getNavItems(role?: string | null): NavItem[] {
       label: "Laporan",
       icon: ShieldAlert,
       match: (p) => p === "/mod",
+    },
+    {
+      href: "/mod/recent",
+      label: "Post Terbaru",
+      icon: Clock,
+      match: (p) => p === "/mod/recent",
     },
     {
       href: "/mod/history",
@@ -97,7 +104,7 @@ function getNavItems(role?: string | null): NavItem[] {
 
 export function ModHeader({ role, email }: ModHeaderProps) {
   const pathname = usePathname();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, toggleTheme } = useThemeTransition();
   const [mounted, setMounted] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
@@ -113,6 +120,7 @@ export function ModHeader({ role, email }: ModHeaderProps) {
   const secondaryMobileItems = navItems.filter(
     (item) =>
       item.href !== "/mod" &&
+      item.href !== "/mod/recent" &&
       item.href !== "/mod/history" &&
       item.href !== "/mod/bans",
   );
@@ -127,16 +135,12 @@ export function ModHeader({ role, email }: ModHeaderProps) {
     });
   };
 
-  const toggleTheme = () => {
-    setTheme(resolvedTheme === "dark" ? "light" : "dark");
-  };
-
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border/50 bg-background/95 pt-[env(safe-area-inset-top,0px)]">
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-sm pt-[env(safe-area-inset-top,0px)]">
         <div className="container mx-auto flex h-12 max-w-7xl items-center justify-between gap-3 px-3 sm:px-4 md:h-14">
           {/* Left: Brand + Desktop Nav */}
-          <div className="flex min-w-0 items-center gap-5 lg:gap-7">
+          <div className="flex min-w-0 items-center gap-4 lg:gap-6">
             <Link
               href="/mod"
               className="flex shrink-0 items-baseline gap-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -145,14 +149,11 @@ export function ModHeader({ role, email }: ModHeaderProps) {
               <span className="font-bold text-base sm:text-lg tracking-tight">
                 62<span className="text-accent">chan</span>
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                Staff
-              </span>
             </Link>
 
             <nav
               aria-label="Navigasi moderasi"
-              className="hidden md:flex items-center gap-1"
+              className="hidden md:flex min-w-0 items-center gap-1 overflow-x-auto"
             >
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -163,7 +164,7 @@ export function ModHeader({ role, email }: ModHeaderProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 lg:px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
                         ? "bg-accent/15 text-accent font-semibold"
                         : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -181,9 +182,9 @@ export function ModHeader({ role, email }: ModHeaderProps) {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link
               href="/"
-              className="hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Situs</span>
             </Link>
 
@@ -221,7 +222,7 @@ export function ModHeader({ role, email }: ModHeaderProps) {
               size="sm"
               onClick={handleLogout}
               disabled={isLoggingOut}
-              className="hidden md:inline-flex h-8 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:text-destructive"
+              className="hidden md:inline-flex h-8 gap-1.5 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isLoggingOut ? "Keluar…" : "Keluar"}</span>
@@ -233,14 +234,20 @@ export function ModHeader({ role, email }: ModHeaderProps) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi moderasi mobile"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/50 bg-background/95 pb-[env(safe-area-inset-bottom,0px)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom,0px)] md:hidden"
       >
-        <div className="grid h-14 grid-cols-4">
+        <div className={cn("grid h-14", isJanitor ? "grid-cols-4" : "grid-cols-5")}>
           <MobileNavLink
             href="/mod"
             label="Laporan"
             icon={ShieldAlert}
             active={pathname === "/mod"}
+          />
+          <MobileNavLink
+            href="/mod/recent"
+            label="Terbaru"
+            icon={Clock}
+            active={pathname === "/mod/recent"}
           />
           <MobileNavLink
             href="/mod/history"

@@ -27,12 +27,12 @@ export class HomeController {
     return await this.getLatestPostsUseCase.execute(validLimit, beforeDate)
   }
 
-  async getRecentImages(limit?: number) {
+  async getRecentImages(limit?: number, beforeDate?: Date) {
     // Input validation only
     const validLimit = limit && limit > 0 ? limit : 12
 
     // Call use case
-    return await this.getRecentImagesUseCase.execute(validLimit)
+    return await this.getRecentImagesUseCase.execute(validLimit, beforeDate)
   }
 
 

@@ -223,3 +223,53 @@
     margin: 0 0.15em;
   }
 }
+/* Theme switch: circular reveal, driven by hooks/use-theme-transition.ts */
+.theme-transition::view-transition-old(root),
+.theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.theme-transition::view-transition-old(root) {
+  z-index: 1;
+}
+.theme-transition::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Home feeds (components/home-feed.tsx): thin accent scrollbar, no arrow
+   buttons. Chromium/WebKit use ::-webkit-scrollbar (setting the standard
+   scrollbar-* properties there would bring the arrows back), Firefox uses the
+   standard properties (its thin scrollbar has no arrows). */
+@media (min-width: 1024px) {
+  .feed-scroll {
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  .feed-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .feed-scroll::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .feed-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .feed-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background-color: color-mix(in oklch, var(--accent) 30%, transparent);
+  }
+  .feed-scroll:hover::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklch, var(--accent) 70%, transparent);
+  }
+  @supports (-moz-appearance: none) {
+    .feed-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklch, var(--accent) 30%, transparent) transparent;
+    }
+    .feed-scroll:hover {
+      scrollbar-color: color-mix(in oklch, var(--accent) 70%, transparent) transparent;
+    }
+  }
+}

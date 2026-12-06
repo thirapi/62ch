@@ -52,7 +52,7 @@ export function CategoryDeleteButton({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-9 w-9 md:h-8 md:w-8 rounded-sm text-destructive hover:text-destructive hover:bg-destructive/10 touch-manipulation"
+          className="h-9 w-9 md:h-8 md:w-8 rounded-full text-destructive hover:text-destructive hover:bg-destructive/10 touch-manipulation"
           aria-label={`Hapus kategori ${categoryName}`}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />

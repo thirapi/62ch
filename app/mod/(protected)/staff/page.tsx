@@ -12,11 +12,11 @@ export default async function StaffPage() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <header className="border-b border-border/50 pb-3">
+      <header className="space-y-1">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-balance">
           Manajemen Staf
         </h1>
-        <p className="text-xs text-muted-foreground mt-1">
+        <p className="text-sm text-muted-foreground">
           Kelola akun moderator dan janitor serta atur akses board mereka
         </p>
       </header>

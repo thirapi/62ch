@@ -62,11 +62,11 @@ export default async function ModPage({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <header className="border-b border-border/50 pb-3">
+      <header className="space-y-1">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-balance">
           Antrian Laporan
         </h1>
-        <p className="text-xs text-muted-foreground mt-1">
+        <p className="text-sm text-muted-foreground">
           Tinjau dan ambil tindakan terhadap laporan dari pengguna
         </p>
       </header>
@@ -74,8 +74,8 @@ export default async function ModPage({
       <Suspense
         fallback={
           <div className="space-y-3 animate-pulse">
-            <div className="h-8 w-48 bg-muted/40 rounded-full" />
-            <div className="h-80 bg-muted/25 rounded-2xl" />
+            <div className="h-8 w-48 bg-muted/40 rounded-lg" />
+            <div className="h-80 bg-muted/25 rounded-lg border border-border/60" />
           </div>
         }
       >

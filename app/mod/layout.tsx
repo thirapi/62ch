@@ -1,27 +1,11 @@
 import { ModHeader } from "@/components/mod-header";
-import { lucia } from "@/lib/auth";
-import { cookies } from "next/headers";
+import { getAuthUserCached } from "@/lib/data/request-cache";
 import { Suspense } from "react";
 
 async function ModHeaderWithAuth() {
-  const cookieStore = await cookies();
-  const sessionId = cookieStore.get(lucia.sessionCookieName)?.value || null;
-  let role: string | null = null;
-  let email: string | null = null;
-
-  if (sessionId) {
-    try {
-      const { user } = await lucia.validateSession(sessionId);
-      if (user) {
-        role = user.role;
-        email = user.email ?? null;
-      }
-    } catch {
-      // Ignored
-    }
-  }
-
-  return <ModHeader role={role} email={email} />;
+  // Shares the per-request session lookup with the protected layout & page.
+  const user = await getAuthUserCached();
+  return <ModHeader role={user?.role ?? null} email={user?.email ?? null} />;
 }
 
 export default async function ModerationLayout({

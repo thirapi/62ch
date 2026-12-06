@@ -232,7 +232,7 @@ export function BoardForm({ initialBoard, categories, mode }: BoardFormProps) {
               <div
                 role="alert"
                 aria-live="polite"
-                className="bg-destructive/10 border border-destructive/20 text-destructive text-xs p-3 rounded-sm flex items-center gap-2"
+                className="bg-destructive/10 border border-destructive/20 text-destructive text-xs p-3 rounded-md flex items-center gap-2"
               >
                 <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{error}</span>

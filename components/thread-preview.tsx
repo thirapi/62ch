@@ -5,7 +5,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import { MessageSquare, Image as ImageIcon } from "lucide-react";
+import { Lock, Pin } from "lucide-react";
 import { FormattedText } from "./formatted-text";
 import { getThumbnailUrl } from "@/lib/utils/image";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -21,6 +21,35 @@ interface ThreadPreviewProps {
   boardCode: string;
   isNsfw?: boolean;
   isSpoiler?: boolean;
+  /** Thread (OP) stats; each is optional and simply hidden when missing. */
+  postNumber?: number | null;
+  createdAt?: Date | string | null;
+  replyCount?: number;
+  imageCount?: number;
+  isLocked?: boolean;
+  isPinned?: boolean;
+  side?: "left" | "right";
+}
+
+/** Short Indonesian relative time: "baru saja", "5 mnt lalu", "2 jam lalu"… */
+function timeAgo(value: Date | string) {
+  const seconds = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(value).getTime()) / 1000),
+  );
+  if (seconds < 60) return "baru saja";
+  const steps: [number, string][] = [
+    [60, "mnt"],
+    [24, "jam"],
+    [30, "hari"],
+    [12, "bln"],
+  ];
+  let n = Math.floor(seconds / 60);
+  for (const [size, unit] of steps) {
+    if (n < size) return `${n} ${unit} lalu`;
+    n = Math.floor(n / size);
+  }
+  return `${n} thn lalu`;
 }
 
 export function ThreadPreview({
@@ -31,6 +60,13 @@ export function ThreadPreview({
   boardCode,
   isNsfw = false,
   isSpoiler = false,
+  postNumber,
+  createdAt,
+  replyCount,
+  imageCount,
+  isLocked = false,
+  isPinned = false,
+  side = "right",
 }: ThreadPreviewProps) {
   const { autoPlayGif } = useNav();
   const isMobile = useIsMobile();
@@ -42,79 +78,118 @@ export function ThreadPreview({
 
   const hasContent = !!(subject || excerpt || image);
   const isEnabled = mounted && !isMobile && hasContent;
-
-  const triggerContent = (
-    <div className="inline-block w-full outline-none">
-      {children}
-    </div>
-  );
+  const isHidden = isNsfw || isSpoiler;
+  const hasStats = replyCount !== undefined || imageCount !== undefined;
 
   return (
-    <HoverCard 
-      openDelay={500} 
-      closeDelay={100} 
+    <HoverCard
+      openDelay={450}
+      closeDelay={100}
       open={isEnabled ? undefined : false}
     >
       <HoverCardTrigger asChild>
-        {triggerContent}
+        <div className="inline-block w-full outline-none">{children}</div>
       </HoverCardTrigger>
-      
+
       {isEnabled && (
-        <HoverCardContent 
-          side="right" 
-          align="start" 
-          className="w-80 p-0 overflow-hidden shadow-2xl border-accent/20 bg-card z-[100]"
+        <HoverCardContent
+          side={side}
+          align="start"
+          sideOffset={10}
+          className="z-[100] w-80 overflow-hidden rounded-lg border-border/70 bg-card p-0 shadow-xl"
         >
-          <div className="px-3 py-1.5 bg-accent/5 border-b border-accent/10 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <MessageSquare className="size-3 text-accent/70" />
-              <span className="text-[10px] font-bold text-accent/80">
-                Pratinjau Utas
+          {/* Meta line, in the same mono style as a post header */}
+          <div className="flex items-center gap-1.5 px-3 pt-2.5 font-mono text-[10px] text-muted-foreground">
+            <span className="font-bold text-accent">/{boardCode}/</span>
+            {postNumber != null && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">No.{postNumber}</span>
+              </>
+            )}
+            {createdAt && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{timeAgo(createdAt)}</span>
+              </>
+            )}
+            {(isPinned || isLocked) && (
+              <span className="ml-auto flex items-center gap-1">
+                {isPinned && (
+                  <Pin className="size-3 fill-accent text-accent" aria-label="Disematkan" />
+                )}
+                {isLocked && (
+                  <Lock className="size-3" aria-label="Dikunci" />
+                )}
               </span>
-            </div>
-            <span className="text-[10px] font-mono font-bold text-accent/40 text-right">
-              /{boardCode}/
-            </span>
+            )}
           </div>
-          
-          <div className="p-4 flex gap-3">
+
+          <div className="flex gap-3 px-3 pb-3 pt-2">
             {image && (
-              <div className="shrink-0 w-20 h-20 bg-muted rounded overflow-hidden border border-muted/50 relative">
-                <img 
-                  src={getThumbnailUrl(image, 200, 200, "fill", !autoPlayGif)} 
-                  alt="Preview" 
+              <div className="relative size-24 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
+                <img
+                  src={getThumbnailUrl(image, 192, 192, "fill", !autoPlayGif)}
+                  alt=""
                   className={cn(
-                    "w-full h-full object-cover transition-all",
-                    (isNsfw || isSpoiler) && "blur-xl grayscale-[0.5] scale-110 opacity-70"
+                    "h-full w-full object-cover",
+                    isHidden && "scale-110 blur-xl opacity-70",
                   )}
                 />
-                {(isNsfw || isSpoiler) && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/5 pointer-events-none">
-                    <span className="text-[7px] font-bold text-white bg-black/60 px-1 py-0.5 rounded border border-white/20 uppercase tracking-tighter">
+                {isHidden && (
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="rounded bg-black/65 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
                       {isNsfw ? "NSFW" : "Spoiler"}
                     </span>
-                  </div>
+                  </span>
                 )}
               </div>
             )}
+
             <div className="min-w-0 flex-1">
               {subject && (
-                <h3 className="text-xs font-bold text-foreground mb-1.5 line-clamp-1 border-b pb-1 border-dashed border-muted">
+                <h3 className="mb-1 line-clamp-2 text-[13px] font-bold leading-snug text-foreground">
                   {subject}
                 </h3>
               )}
-              {excerpt && (
-                <div className="text-[11px] leading-relaxed text-foreground/80 line-clamp-4 italic">
+              {excerpt ? (
+                <div
+                  className={cn(
+                    "text-xs leading-relaxed text-foreground/80 break-words",
+                    subject ? "line-clamp-4" : "line-clamp-6",
+                  )}
+                >
                   <FormattedText content={excerpt} preview />
                 </div>
-              )}
-              {!excerpt && !subject && (
-                <span className="text-[10px] text-muted-foreground italic">
-                  Tidak ada teks pratinjau.
-                </span>
+              ) : (
+                !subject && (
+                  <span className="text-xs text-muted-foreground">
+                    Tidak ada teks.
+                  </span>
+                )
               )}
             </div>
           </div>
+
+          {hasStats && (
+            <div className="flex items-center gap-1.5 border-t border-border/60 bg-muted/30 px-3 py-1.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+              {replyCount ? (
+                <span>
+                  <span className="font-bold text-foreground">{replyCount}</span> balasan
+                </span>
+              ) : (
+                <span>Belum ada balasan</span>
+              )}
+              {!!imageCount && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    <span className="font-bold text-foreground">{imageCount}</span> gambar
+                  </span>
+                </>
+              )}
+            </div>
+          )}
         </HoverCardContent>
       )}
     </HoverCard>
