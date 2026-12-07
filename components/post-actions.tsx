@@ -34,9 +34,12 @@ import {
   markAsNsfw,
   pinThread,
 } from "@/lib/actions/moderation.actions";
+import { buildPostSharePath } from "@/lib/utils/post-share";
 
 interface PostActionsProps {
   postId: number;
+  postNumber: number;
+  threadId?: number;
   postType: "thread" | "reply";
   boardCode: string;
   onHide: () => void;
@@ -47,6 +50,8 @@ interface PostActionsProps {
 
 export function PostActions({
   postId,
+  postNumber,
+  threadId,
   postType,
   boardCode,
   onHide,
@@ -126,6 +131,41 @@ export function PostActions({
     }
   }
 
+  async function handleCopyLink() {
+    const effectiveThreadId = threadId ?? postId;
+    const shareUrl = `${window.location.origin}${buildPostSharePath({
+      boardCode,
+      threadId: effectiveThreadId,
+      postType,
+      postNumber,
+    })}`;
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = shareUrl;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(textarea);
+        if (!copied) {
+          throw new Error("Copy command failed");
+        }
+      }
+      toast({ title: "Tautan disalin", description: `Post No.${postNumber}` });
+    } catch {
+      toast({
+        title: "Gagal menyalin tautan",
+        variant: "destructive",
+      });
+    }
+  }
+
   return (
     <div className={cn("inline-flex items-center ml-1", className)}>
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
@@ -149,6 +189,10 @@ export function PostActions({
               <DropdownMenuSeparator className="my-0.5 opacity-50" />
             </>
           )}
+
+          <DropdownMenuItem onClick={handleCopyLink} className="cursor-pointer text-xs py-1">
+            Salin Tautan
+          </DropdownMenuItem>
 
           <DropdownMenuItem onClick={onHide} className="cursor-pointer text-xs py-1">
             Sembunyikan

@@ -79,6 +79,8 @@ export function ThreadListItem({ thread, boardCode }: ThreadListItemProps) {
 
           <PostActions 
             postId={thread.id} 
+            postNumber={thread.postNumber}
+            threadId={thread.id}
             postType="thread" 
             boardCode={boardCode} 
             onHide={() => hideThread(thread.id)}

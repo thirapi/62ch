@@ -8,28 +8,27 @@ import {
 import ThreadPageWrapper from "./thread";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/site-footer";
-
-/** Plain-text excerpt for titles/descriptions: drops >>123 links and greentext markers. */
-function plainText(content: string, max: number) {
-  const text = content
-    .replace(/>>>?\/?\w*\/?\d+/g, "")
-    .replace(/^>+/gm, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-}
+import {
+  buildPostOgImagePath,
+  sanitizePostTextForMeta,
+} from "@/lib/utils/post-share";
 
 function threadTitle(thread: { subject: string | null; content: string }) {
-  return thread.subject?.trim() || plainText(thread.content, 60) || "Utas tanpa judul";
+  return thread.subject?.trim() || sanitizePostTextForMeta(thread.content, 60) || "Utas tanpa judul";
 }
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ board: string; id: string }>;
+  searchParams: Promise<{ post?: string }>;
 }): Promise<Metadata> {
-  const { board: boardCode, id } = await params;
-  const threadId = Number.parseInt(id);
+  const [{ board: boardCode, id }, { post: postParam }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const threadId = Number.parseInt(id, 10);
 
   if (Number.isNaN(threadId)) {
     return {
@@ -46,36 +45,83 @@ export async function generateMetadata({
     };
   }
 
-  const { thread } = result;
-  const title = threadTitle(thread);
-  const cleanDescription = plainText(thread.content, 160) || title;
-  // Never put NSFW/spoiler images in link previews.
-  const shareImage =
-    thread.image && !thread.isNsfw && !thread.isSpoiler ? thread.image : "/opengraph-image";
+  const { thread, replies } = result;
+  const board = await getBoardByIdCached(thread.boardId);
+  if (!board || board.code !== boardCode) {
+    return {
+      title: "Thread Not Found",
+    };
+  }
 
+  const title = threadTitle(thread);
   const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || "https://62chan.qzz.io").replace(/\/$/, "");
 
+  const postNum = postParam && /^\d+$/.test(postParam) ? Number.parseInt(postParam, 10) : null;
+  const targetReply =
+    postNum !== null && postNum !== thread.postNumber
+      ? (replies || []).find((r) => r.postNumber === postNum && !r.isDeleted)
+      : undefined;
+
+  const ogTitle = targetReply
+    ? `${title} — No.${targetReply.postNumber} | /${boardCode}/ | 62chan`
+    : `${title} | /${boardCode}/ | 62chan`;
+
+  const ogDescription = targetReply
+    ? sanitizePostTextForMeta(targetReply.content, 160) ||
+      (targetReply.image ? "Lampiran gambar" : title)
+    : sanitizePostTextForMeta(thread.content, 160) || title;
+
+  const ogImagePath = targetReply
+    ? buildPostOgImagePath({
+        boardCode,
+        threadId: thread.id,
+        postNumber: targetReply.postNumber,
+      })
+    : buildPostOgImagePath({
+        boardCode,
+        threadId: thread.id,
+      });
+
+  const ogUrl = targetReply
+    ? `${baseUrl}/${boardCode}/thread/${id}?post=${targetReply.postNumber}#p${targetReply.postNumber}`
+    : `${baseUrl}/${boardCode}/thread/${id}`;
+
+  const publishedTime = new Date(
+    targetReply ? targetReply.createdAt : thread.createdAt,
+  ).toISOString();
+  const isAdult = Boolean(thread.isNsfw || targetReply?.isNsfw);
+
   return {
-    title: `${title} - /${boardCode}/`,
-    description: cleanDescription,
+    title: targetReply ? `${title} — No.${targetReply.postNumber} - /${boardCode}/` : `${title} - /${boardCode}/`,
+    description: ogDescription,
     alternates: {
       canonical: `${baseUrl}/${boardCode}/thread/${id}`,
     },
     openGraph: {
-      title: `${title} | /${boardCode}/ | 62chan`,
-      description: cleanDescription,
-      images: [shareImage],
+      title: ogTitle,
+      description: ogDescription,
+      url: ogUrl,
+      siteName: "62chan",
+      locale: "id_ID",
+      images: [
+        {
+          url: ogImagePath,
+          width: 1200,
+          height: 630,
+          alt: ogTitle,
+        },
+      ],
       type: "article",
-      publishedTime: new Date(thread.createdAt).toISOString(),
+      publishedTime,
     },
     twitter: {
-      card: shareImage !== "/opengraph-image" ? "summary_large_image" : "summary",
-      title: `${title} | /${boardCode}/ | 62chan`,
-      description: cleanDescription,
-      images: [shareImage],
+      card: "summary_large_image",
+      title: ogTitle,
+      description: ogDescription,
+      images: [ogImagePath],
     },
     // Lets SafeSearch filter NSFW threads instead of the whole site.
-    ...(thread.isNsfw ? { other: { rating: "adult" } } : {}),
+    ...(isAdult ? { other: { rating: "adult" } } : {}),
   };
 }
 

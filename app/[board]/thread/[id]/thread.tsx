@@ -213,17 +213,25 @@ export function ThreadClient({
   // other threads) must land on that post. Next.js resets scroll on client
   // navigation, so jump after layout settles, and again on in-page hash changes.
   useEffect(() => {
-    const jumpToHash = (smooth: boolean) => {
-      const m = window.location.hash.match(/^#p(\d+)$/);
-      if (!m) return;
-      const el = document.getElementById(`p${m[1]}`);
+    const scrollAndHighlight = (postNumber: string, smooth: boolean) => {
+      const el = document.getElementById(`p${postNumber}`);
       if (!el) return;
       el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center" });
       el.classList.add("ring-2", "ring-accent");
       setTimeout(() => el.classList.remove("ring-2", "ring-accent"), 2500);
     };
-    const t = setTimeout(() => jumpToHash(false), 50);
-    const onHash = () => jumpToHash(true);
+    const jumpToInitialTarget = () => {
+      const hashTarget = window.location.hash.match(/^#p(\d+)$/)?.[1];
+      const queryPost = new URLSearchParams(window.location.search).get("post");
+      const target =
+        hashTarget ?? (queryPost && /^\d+$/.test(queryPost) ? queryPost : null);
+      if (target) scrollAndHighlight(target, false);
+    };
+    const t = setTimeout(jumpToInitialTarget, 50);
+    const onHash = () => {
+      const hashTarget = window.location.hash.match(/^#p(\d+)$/)?.[1];
+      if (hashTarget) scrollAndHighlight(hashTarget, true);
+    };
     window.addEventListener("hashchange", onHash);
     return () => {
       clearTimeout(t);
@@ -535,6 +543,8 @@ export function ThreadClient({
             </span>
             <PostActions 
               postId={thread.id} 
+              postNumber={thread.postNumber}
+              threadId={thread.id}
               postType="thread" 
               boardCode={boardCode} 
               onHide={() => hideThread(thread.id)}
@@ -675,6 +685,8 @@ export function ThreadClient({
                     </span>
                     <PostActions 
                       postId={reply.id} 
+                      postNumber={reply.postNumber}
+                      threadId={thread.id}
                       postType="reply" 
                       boardCode={boardCode} 
                       onHide={() => hideReply(reply.id)}
